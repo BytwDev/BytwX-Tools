@@ -45,9 +45,9 @@ Phụ thuộc GUI: `python3`, `python3-gi`, `gir1.2-gtk-3.0` (XFCE có sẵn).
 | clamdscan | KHÔNG hỗ trợ `--exclude-*` — loại trừ của clamd nằm trong `/etc/clamav/clamd.conf` (app ghi chú rõ khi chạy chế độ này) |
 | Lịch sử | Mỗi lần quét ghi 1 dòng vào `~/.local/share/bytwx-security/history.log` |
 
-## Đóng gói về sau
+## Đóng gói
 
-`debian/control` của gói `bytwx-security` sẽ Depends: `clamav, ufw, apparmor` + postinst cài udev rule và service template. Hiện tại đây là **mã nguồn giai đoạn khung** — test thật trên máy ảo v0.1/v0.2.
+Gói `bytwx-security` nằm tại `BytwX-Packages/packages/bytwx-security/` (Depends và postinst xem `debian/control`, `debian/postinst`). Bản `0.2+bytwx1` đã được build và phát hành trong Release `v0.3` của `BytwX-Packages`; mã nguồn ở đây được đồng bộ sang Packages bằng `scripts/sync-from-tools.sh`. Việc kiểm thử runtime (GUI, EICAR, USB, lịch quét) thực hiện trên máy ảo khi ISO v0.1 sẵn sàng.
 
 ## Lộ trình
 
