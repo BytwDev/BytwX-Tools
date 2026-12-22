@@ -24,11 +24,20 @@ BytwX-Tools/
 | `mintdesktop` | 0,6 MB | |
 | `mintsources` | 1,0 MB | |
 | `mintupdate` | 4,5 MB | |
-| `mintbackup` | 0,4 MB | Còn lại: tải thêm khi có nhu cầu sửa |
+| `mintbackup` | 0,4 MB | |
 | `mintlocale` | 0,3 MB | |
 | `mintnanny` | 0,2 MB | |
 | `mintstick` | 0,3 MB | |
 | `mintupload` | 0,3 MB | |
+| `mintsystem` | 0,1 MB | Nhóm hệ thống lõi — branding "About" |
+| `mintcommon` | 0,4 MB | Thư viện chung của các tool Mint |
+| `mintreport` | 2,6 MB | Báo cáo lỗi hệ thống |
+| `mintinstall` | 1,2 MB | Software Manager |
+| `mintdrivers` | 1,3 MB | Trình quản lý driver |
+| `aptkit` | 4,1 MB | Thư viện cài gói qua GUI |
+| `repolib` | 0,3 MB | Quản lý repo APT |
+| `timeshift` | 6,9 MB | Snapshot hệ thống |
+| `mint-translations` | 16,0 MB | Bản dịch — nơi sửa chuỗi thương hiệu tool |
 
 ## Ghi chú nguồn (đã kiểm chứng trong `agents.md`)
 
