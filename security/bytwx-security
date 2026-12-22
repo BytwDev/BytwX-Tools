@@ -1,0 +1,298 @@
+#!/usr/bin/env python3
+# language: Python 3 (PyGObject GTK3) · file: BytwX-Tools/security/bytwx-security
+# BytwX Security — trung tâm bảo mật của BytwX (khung v0):
+#   Tab 1: quét virus bằng clamscan (nhanh / toàn bộ / chọn thư mục), trạng thái ClamAV + real-time
+#   Tab 2: tường lửa ufw — trạng thái + bật/tắt (pkexec)
+#   Tab 3: AppArmor — trạng thái profile
+# Chạy: python3 bytwx-security  (không chạy bằng sudo; thao tác quyền dùng pkexec)
+
+import datetime
+import glob
+import os
+import shutil
+import subprocess
+import threading
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import GLib, Gtk  # noqa: E402
+
+CLAM_DB_DIR = "/var/lib/clamav"
+QUICK_SCAN_PATHS = [os.path.expanduser("~/Downloads"), os.path.expanduser("~/Desktop")]
+
+
+def run_cmd(args: list[str]) -> tuple[int, str]:
+    """Chạy lệnh, trả (mã-thoát, stdout+stderr). Không bao giờ ném ra ngoài."""
+    try:
+        p = subprocess.run(args, capture_output=True, text=True, timeout=30)
+        return p.returncode, (p.stdout + p.stderr).strip()
+    except FileNotFoundError:
+        return 127, f"Không tìm thấy lệnh: {args[0]}"
+    except Exception as exc:  # mọi lỗi khác -> hiển thị thay vì crash app
+        return 1, str(exc)
+
+
+def service_active(unit: str) -> bool:
+    rc, _ = run_cmd(["systemctl", "is-active", "--quiet", unit])
+    return rc == 0
+
+
+def clamav_installed() -> bool:
+    return shutil.which("clamscan") is not None
+
+
+def db_updated_at() -> str:
+    """Ngày cập nhật DB virus gần nhất (mtime của *.cvd/*.cld trong /var/lib/clamav)."""
+    files = glob.glob(os.path.join(CLAM_DB_DIR, "*.cv[dd]"))
+    if not files:
+        return "chưa có (chạy 'sudo freshclam' lần đầu)"
+    newest = max(os.path.getmtime(f) for f in files)
+    return datetime.datetime.fromtimestamp(newest).strftime("%d/%m/%Y %H:%M")
+
+
+class SecurityApp(Gtk.Window):
+    def __init__(self):
+        super().__init__(title="BytwX Security")
+        self.set_default_size(760, 520)
+        self.scan_proc = None
+        self.scanning = False
+
+        notebook = Gtk.Notebook()
+        self.add(notebook)
+        notebook.append_page(self._make_scan_tab(), Gtk.Label(label="Quét virus"))
+        notebook.append_page(self._make_firewall_tab(), Gtk.Label(label="Tường lửa"))
+        notebook.append_page(self._make_apparmor_tab(), Gtk.Label(label="AppArmor"))
+        self.connect("destroy", Gtk.main_quit)
+        self.show_all()
+
+    # ---------- Tab 1: Quét virus ----------
+
+    def _make_scan_tab(self) -> Gtk.Widget:
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8,
+                      border_width=12)
+
+        status_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        self.lbl_engine = Gtk.Label(xalign=0)
+        self.lbl_db = Gtk.Label(xalign=0)
+        self.lbl_realtime = Gtk.Label(xalign=0)
+        for lbl in (self.lbl_engine, self.lbl_db, self.lbl_realtime):
+            status_box.pack_start(lbl, True, True, 0)
+        box.pack_start(status_box, False, False, 0)
+
+        row_btn = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        self.btn_quick = Gtk.Button(label="Quét nhanh")
+        self.btn_full = Gtk.Button(label="Quét toàn bộ")
+        self.btn_custom = Gtk.Button(label="Chọn thư mục…")
+        self.btn_toggle_rt = Gtk.Button(label="Bật real-time")
+        self.btn_cancel = Gtk.Button(label="Dừng quét")
+        self.btn_cancel.set_sensitive(False)
+        for b in (self.btn_quick, self.btn_full, self.btn_custom,
+                  self.btn_toggle_rt, self.btn_cancel):
+            row_btn.pack_start(b, False, False, 0)
+            b.connect("clicked", self._on_button)
+        box.pack_start(row_btn, False, False, 0)
+
+        self.lbl_progress = Gtk.Label(xalign=0, label="Sẵn sàng.")
+        box.pack_start(self.lbl_progress, False, False, 0)
+
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_vexpand(True)
+        self.txt_log = Gtk.TextView(editable=False, wrap_mode=Gtk.WrapMode.WORD_CHAR)
+        self.txt_log.set_monospace(True)
+        scroll.add(self.txt_log)
+        box.pack_start(scroll, True, True, 0)
+
+        self._refresh_scan_status()
+        return box
+
+    def _refresh_scan_status(self):
+        if clamav_installed():
+            self.lbl_engine.set_text("Engine: ClamAV ✓ đã cài")
+            self.lbl_db.set_text(f"DB virus cập nhật: {db_updated_at()}")
+        else:
+            self.lbl_engine.set_text("Engine: ✗ chưa cài (cần gói 'clamav')")
+            self.lbl_db.set_text("DB virus: —")
+        rt = service_active("clamav-daemon")
+        self.lbl_realtime.set_text(
+            "Real-time: ĐANG BẬT (clamd — tốn ~400 MB RAM)" if rt
+            else "Real-time: ĐANG TẮT (mặc định — quét khi yêu cầu + USB)")
+        self.btn_toggle_rt.set_label("Tắt real-time" if rt else "Bật real-time")
+
+    def _append_log(self, text: str):
+        buf = self.txt_log.get_buffer()
+        buf.insert(buf.get_end_iter(), text)
+
+    def _on_button(self, btn: Gtk.Button):
+        label = btn.get_label()
+        if label == "Quét nhanh":
+            self._start_scan([p for p in QUICK_SCAN_PATHS if os.path.isdir(p)])
+        elif label == "Quét toàn bộ":
+            self._start_scan(["/"])
+        elif label == "Chọn thư mục…":
+            dialog = Gtk.FileChooserDialog(
+                title="Chọn thư mục cần quét", parent=self,
+                action=Gtk.FileChooserAction.SELECT_FOLDER)
+            dialog.add_buttons("Hủy", Gtk.ResponseType.CANCEL,
+                               "Quét", Gtk.ResponseType.OK)
+            if dialog.run() == Gtk.ResponseType.OK:
+                self._start_scan([dialog.get_filename()])
+            dialog.destroy()
+        elif label.startswith(("Bật", "Tắt")) and "real-time" in label:
+            self._toggle_realtime()
+        elif label == "Dừng quét":
+            if self.scan_proc:
+                self.scan_proc.terminate()
+                self.lbl_progress.set_text("Đã yêu cầu dừng…")
+
+    def _toggle_realtime(self):
+        if not clamav_installed():
+            self._append_log("\n[!] Cần cài gói 'clamav' trước khi bật real-time.\n")
+            return
+        on = service_active("clamav-daemon")
+        verb = "disable --now" if on else "enable --now"
+        # pkexec: hộp thoại mật khẩu polkit; clamd nặng RAM nên tắt cũng gọn như bật
+        rc, out = run_cmd(["pkexec", "systemctl"] + verb.split() +
+                          ["clamav-daemon", "clamav-freshclam"])
+        self._append_log(f"\n[real-time] {out or ('thành công' if rc == 0 else 'thất bại')}\n")
+        self._refresh_scan_status()
+
+    def _start_scan(self, paths: list[str]):
+        if self.scanning:
+            self._append_log("\n[!] Đang có lần quét khác chạy.\n")
+            return
+        if not clamav_installed():
+            self._append_log("\n[!] Cần cài gói 'clamav' trước khi quét.\n")
+            return
+        if not paths:
+            self._append_log("\n[!] Không có thư mục nào để quét.\n")
+            return
+        if service_active("clamav-daemon"):
+            # clamd đang chạy: dùng clamdscan client cho nhẹ (nạp DB 1 lần duy nhất)
+            cmd = ["clamdscan", "--multiscan", "--fdpass"] + paths
+        else:
+            cmd = ["clamscan", "-r", "--max-scansize=400M"] + paths
+        self.scanning = True
+        self._set_scan_ui(locked=True)
+        self._append_log(f"\n=== Bắt đầu quét: {' '.join(paths)} ===\n")
+        threading.Thread(target=self._scan_worker, args=(cmd,), daemon=True).start()
+
+    def _scan_worker(self, cmd: list[str]):
+        def ui(fn, *a):
+            GLib.idle_add(fn, *a)
+
+        try:
+            self.scan_proc = subprocess.Popen(
+                cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                text=True, errors="replace")
+            files = 0
+            infected = 0
+            assert self.scan_proc.stdout is not None
+            for line in self.scan_proc.stdout:
+                if line.endswith(": OK\n"):
+                    files += 1
+                    if files % 50 == 0:
+                        ui(self.lbl_progress.set_text, f"Đang quét… {files} file")
+                elif "FOUND" in line:
+                    infected += 1
+                    ui(self._append_log, f"⚠ {line.strip()}\n")
+            rc = self.scan_proc.wait()
+            summary = (f"Hoàn tất (mã {rc}). Đã quét ~{files} file, "
+                       f"{infected} file đáng ngờ.")
+            ui(self._append_log, f"\n=== {summary} ===\n")
+            ui(self.lbl_progress.set_text,
+               ("Sạch bọ ✓ — " + summary) if (rc == 0 and infected == 0) else summary)
+        except Exception as exc:
+            ui(self._append_log, f"\n[!] Lỗi khi quét: {exc}\n")
+            ui(self.lbl_progress.set_text, "Lỗi khi quét.")
+        finally:
+            self.scan_proc = None
+            ui(self._set_scan_ui, False)
+            ui(setattr, self, "scanning", False)
+
+    def _set_scan_ui(self, locked: bool):
+        self.btn_quick.set_sensitive(not locked)
+        self.btn_full.set_sensitive(not locked)
+        self.btn_custom.set_sensitive(not locked)
+        self.btn_cancel.set_sensitive(locked)
+
+    # ---------- Tab 2: Tường lửa ----------
+
+    def _make_firewall_tab(self) -> Gtk.Widget:
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10,
+                      border_width=12)
+        self.lbl_fw = Gtk.Label(xalign=0)
+        box.pack_start(self.lbl_fw, False, False, 0)
+
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        btn_on = Gtk.Button(label="Bật tường lửa")
+        btn_off = Gtk.Button(label="Tắt tường lửa")
+        btn_status = Gtk.Button(label="Xem quy tắc (ufw status)")
+        for b in (btn_on, btn_off, btn_status):
+            row.pack_start(b, False, False, 0)
+        btn_on.connect("clicked", lambda _b: self._ufw("enable"))
+        btn_off.connect("clicked", lambda _b: self._ufw("disable"))
+        btn_status.connect("clicked", lambda _b: self._ufw("status verbose"))
+        box.pack_start(row, False, False, 0)
+
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_vexpand(True)
+        self.txt_fw = Gtk.TextView(editable=False)
+        self.txt_fw.set_monospace(True)
+        scroll.add(self.txt_fw)
+        box.pack_start(scroll, True, True, 0)
+
+        self._refresh_fw()
+        return box
+
+    def _refresh_fw(self):
+        if not shutil.which("ufw"):
+            self.lbl_fw.set_text("ufw: ✗ chưa cài (cần gói 'ufw')")
+            return
+        on = service_active("ufw")
+        self.lbl_fw.set_text("ufw: ĐANG BẬT" if on else "ufw: ĐANG TẮT")
+
+    def _ufw(self, args: str):
+        rc, out = run_cmd(["pkexec", "ufw"] + args.split())
+        buf = self.txt_fw.get_buffer()
+        buf.set_text(out or ("thành công" if rc == 0 else "thất bại"))
+        self._refresh_fw()
+
+    # ---------- Tab 3: AppArmor ----------
+
+    def _make_apparmor_tab(self) -> Gtk.Widget:
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10,
+                      border_width=12)
+        self.lbl_aa = Gtk.Label(xalign=0)
+        box.pack_start(self.lbl_aa, False, False, 0)
+
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_vexpand(True)
+        self.txt_aa = Gtk.TextView(editable=False)
+        self.txt_aa.set_monospace(True)
+        scroll.add(self.txt_aa)
+        box.pack_start(scroll, True, True, 0)
+
+        self._refresh_aa()
+        return box
+
+    def _refresh_aa(self):
+        on = service_active("apparmor")
+        profiles_file = "/sys/kernel/security/apparmor/profiles"
+        count = "—"
+        detail = ""
+        try:
+            with open(profiles_file, encoding="utf-8") as fh:
+                lines = [l for l in fh.read().splitlines() if l.strip()]
+                count = str(len(lines))
+                detail = "\n".join(sorted(l.split("(", 1)[0].strip()
+                                          for l in lines)[:50])
+        except (OSError, PermissionError):
+            detail = "(không đọc được danh sách profile — cần quyền root)"
+        self.lbl_aa.set_text(f"AppArmor: {'ĐANG BẬT' if on else 'ĐANG TẮT'} — {count} profile")
+        self.txt_aa.get_buffer().set_text(detail)
+
+
+if __name__ == "__main__":
+    SecurityApp()
+    Gtk.main()

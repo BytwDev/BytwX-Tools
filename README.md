@@ -7,6 +7,8 @@
 ```text
 BytwX-Tools/
 ├── mintwelcome/     # công cụ đầu tiên được sửa (màn hình chào mừng — dễ thấy, dễ test)
+├── security/        # BytwX Security — "Defender" của BytwX (GUI quét ClamAV + ufw + AppArmor)
+│                    #   → ứng viên tách thành repo BytwX-Security khi có .deb đầu tiên
 └── <tool-khác>/     # mintdesktop, mintsources, mintupdate... khi có nhu cầu
 ```
 
