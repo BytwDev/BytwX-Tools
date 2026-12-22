@@ -16,7 +16,9 @@ BytwX-Tools/
 2. Copy mã nguồn gốc ra thư mục tool (`mintwelcome/`), rồi sửa trên bản copy đó — vendor giữ làm bản đối chiếu khi upstream cập nhật.
 3. Khi sửa xong: tạo/ cập nhật gói trong `BytwX-Packages/packages/<tên-tool>/debian/` → CI tự build `.deb` → đẩy lên Releases → `BytwX-OS` nạp vào khi build ISO.
 
-## Repo Mint gốc đã tải về `vendor/` (cục bộ, gitignored)
+## Repo Mint gốc đã tải về `vendor/` (cục bộ, gitignored) — đủ 32 repo theo danh sách đã kiểm chứng
+
+**Công cụ tiện ích (ưu tiên sửa trước):**
 
 | Repo | Dung lượng | Ghi chú |
 |---|---|---|
@@ -29,7 +31,13 @@ BytwX-Tools/
 | `mintnanny` | 0,2 MB | |
 | `mintstick` | 0,3 MB | |
 | `mintupload` | 0,3 MB | |
-| `mintsystem` | 0,1 MB | Nhóm hệ thống lõi — branding "About" |
+| `live-installer` | 19,9 MB | **Trình cài đặt** — sẽ đổi branding thành BytwX |
+
+**Hệ thống lõi & quản lý gói:**
+
+| Repo | Dung lượng | Ghi chú |
+|---|---|---|
+| `mintsystem` | 0,1 MB | Branding "About" |
 | `mintcommon` | 0,4 MB | Thư viện chung của các tool Mint |
 | `mintreport` | 2,6 MB | Báo cáo lỗi hệ thống |
 | `mintinstall` | 1,2 MB | Software Manager |
@@ -38,6 +46,30 @@ BytwX-Tools/
 | `repolib` | 0,3 MB | Quản lý repo APT |
 | `timeshift` | 6,9 MB | Snapshot hệ thống |
 | `mint-translations` | 16,0 MB | Bản dịch — nơi sửa chuỗi thương hiệu tool |
+
+**Thư viện XApp (build-dependency của các tool):**
+
+| Repo | Dung lượng |
+|---|---|
+| `xapp` | 2,0 MB |
+| `python3-xapp` | 0,2 MB |
+| `xdg-desktop-portal-xapp` | 0,3 MB |
+
+**Ứng dụng XApp (ship kèm ISO, chỉ patch khi cần rebrand):**
+
+| Repo | Dung lượng | Repo | Dung lượng |
+|---|---|---|---|
+| `xed` | 19,7 MB | `xviewer` | 9,9 MB |
+| `xreader` | 9,3 MB | `pix` | 25,6 MB |
+| `warpinator` | 81,9 MB | `sticky` | 1,1 MB |
+| `thingy` | 0,3 MB | `webapp-manager` | 5,7 MB |
+| `hypnotix` | 1,4 MB | | |
+
+**Tham chiếu CI:** `github-actions` (0,1 MB) — workflow dùng chung của Mint.
+
+*Không vendor: `torvalds/linux` (kernel — quá lớn, không sửa ở giai đoạn này), Calamares (chưa chốt chuyển).*
+
+## Ghi chú nguồn (đã kiểm chứng trong `agents.md`)
 
 ## Ghi chú nguồn (đã kiểm chứng trong `agents.md`)
 
