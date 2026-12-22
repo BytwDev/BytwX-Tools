@@ -9,6 +9,7 @@
 import datetime
 import glob
 import os
+import re
 import shutil
 import subprocess
 import threading
@@ -20,6 +21,21 @@ from gi.repository import GLib, Gtk  # noqa: E402
 
 CLAM_DB_DIR = "/var/lib/clamav"
 QUICK_SCAN_PATHS = [os.path.expanduser("~/Downloads"), os.path.expanduser("~/Desktop")]
+
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
+CONF_DIR = os.path.expanduser("~/.config/bytwx-security")
+EXCLUDE_DIRS_FILE = os.path.join(CONF_DIR, "exclude-dirs.conf")
+EXCLUDE_FILES_FILE = os.path.join(CONF_DIR, "exclude-files.conf")
+HISTORY_FILE = os.path.expanduser("~/.local/share/bytwx-security/history.log")
+ONACCESS_MARK = "# --- bytwx-security on-access (begin) ---"
+# Thư mục KHÔNG quét khi "quét toàn bộ": pseudo-filesystem (treo máy nếu quét),
+# DB ClamAV (dễ báo nhầm do heuristic), Docker/snap (nội dung đóng gói), USB
+# (đã có luồng quét riêng), phân vùng EFI.
+DEFAULT_FULL_SCAN_EXCLUDES = [
+    "/proc", "/sys", "/dev", "/run",
+    "/var/lib/clamav", "/var/lib/docker", "/snap",
+    "/media", "/boot/efi",
+]
 
 
 def run_cmd(args: list[str]) -> tuple[int, str]:
@@ -49,6 +65,49 @@ def db_updated_at() -> str:
         return "chưa có (chạy 'sudo freshclam' lần đầu)"
     newest = max(os.path.getmtime(f) for f in files)
     return datetime.datetime.fromtimestamp(newest).strftime("%d/%m/%Y %H:%M")
+
+
+def load_regexes(path: str) -> list[str]:
+    """Đọc regex loại trừ do người dùng định nghĩa (dòng rỗng/# = bỏ qua)."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return [l.strip() for l in fh if l.strip() and not l.strip().startswith("#")]
+    except OSError:
+        return []
+
+
+def onaccess_enabled() -> bool:
+    """Real-time bật khi clamd.conf có khối cấu hình on-access của BytwX."""
+    try:
+        with open("/etc/clamav/clamd.conf", encoding="utf-8", errors="replace") as fh:
+            return ONACCESS_MARK in fh.read()
+    except OSError:
+        return False
+
+
+def build_scan_cmd(paths: list[str], full: bool) -> tuple[list[str], str]:
+    """Dựng lệnh quét an toàn. LƯU Ý: clamdscan KHÔNG hỗ trợ --exclude-* —
+    loại trừ của clamd nằm trong /etc/clamav/clamd.conf."""
+    if service_active("clamav-daemon"):
+        return (["clamdscan", "--multiscan", "--fdpass"] + paths,
+                "clamdscan — loại trừ theo /etc/clamav/clamd.conf")
+    cmd = ["clamscan", "-r", "--max-filesize=200M", "--max-scansize=800M"]
+    n = 0
+    if full:
+        for d in DEFAULT_FULL_SCAN_EXCLUDES:
+            # neo regex vào đầu đường dẫn: ^/proc(/|$) — tránh trúng nhầm
+            # "/usr/share/proc..." kiểu như vậy
+            cmd += ["--exclude-dir", f"^{re.escape(d)}(/|$)"]
+            n += 1
+    for rx in load_regexes(EXCLUDE_DIRS_FILE):
+        cmd += ["--exclude-dir", rx]
+        n += 1
+    for rx in load_regexes(EXCLUDE_FILES_FILE):
+        cmd += ["--exclude", rx]
+        n += 1
+    cmd += paths
+    return (cmd, f"clamscan — {n} quy tắc loại trừ, KHÔNG bật PUA "
+                 "(giảm tối đa báo nhầm)")
 
 
 class SecurityApp(Gtk.Window):
@@ -113,11 +172,12 @@ class SecurityApp(Gtk.Window):
         else:
             self.lbl_engine.set_text("Engine: ✗ chưa cài (cần gói 'clamav')")
             self.lbl_db.set_text("DB virus: —")
-        rt = service_active("clamav-daemon")
+        rt = onaccess_enabled()
         self.lbl_realtime.set_text(
-            "Real-time: ĐANG BẬT (clamd — tốn ~400 MB RAM)" if rt
-            else "Real-time: ĐANG TẮT (mặc định — quét khi yêu cầu + USB)")
-        self.btn_toggle_rt.set_label("Tắt real-time" if rt else "Bật real-time")
+            "Real-time: ĐANG BẬT (chỉ /home — chỉ PHÁT HIỆN, không chặn file)"
+            if rt else
+            "Real-time: ĐANG TẮT (mặc định — quét khi yêu cầu + tự quét USB)")
+        self.btn_toggle_rt.set_label("Tắt real-time" if rt else "Bật real-time (/home)")
 
     def _append_log(self, text: str):
         buf = self.txt_log.get_buffer()
@@ -128,7 +188,17 @@ class SecurityApp(Gtk.Window):
         if label == "Quét nhanh":
             self._start_scan([p for p in QUICK_SCAN_PATHS if os.path.isdir(p)])
         elif label == "Quét toàn bộ":
-            self._start_scan(["/"])
+            dlg = Gtk.MessageDialog(
+                parent=self, message_type=Gtk.MessageType.WARNING,
+                text="Quét toàn bộ có thể mất hàng giờ", buttons=Gtk.ButtonsType.YES_NO)
+            dlg.format_secondary_text(
+                "Máy 2 nhân có thể mất 1-3 tiếng. Đã tự loại trừ /proc, /sys,\n"
+                "/dev, /run, DB ClamAV, Docker, snap, /media và phân vùng EFI.\n"
+                "Tiếp tục?")
+            ok = dlg.run() == Gtk.ResponseType.YES
+            dlg.destroy()
+            if ok:
+                self._start_scan(["/"], full=True)
         elif label == "Chọn thư mục…":
             dialog = Gtk.FileChooserDialog(
                 title="Chọn thư mục cần quét", parent=self,
@@ -149,15 +219,25 @@ class SecurityApp(Gtk.Window):
         if not clamav_installed():
             self._append_log("\n[!] Cần cài gói 'clamav' trước khi bật real-time.\n")
             return
-        on = service_active("clamav-daemon")
-        verb = "disable --now" if on else "enable --now"
-        # pkexec: hộp thoại mật khẩu polkit; clamd nặng RAM nên tắt cũng gọn như bật
-        rc, out = run_cmd(["pkexec", "systemctl"] + verb.split() +
-                          ["clamav-daemon", "clamav-freshclam"])
+        helper = os.path.join(APP_DIR, "tools", "bytwx-ondaccess-setup")
+        action = "off" if onaccess_enabled() else "on"
+        if action == "on":
+            dlg = Gtk.MessageDialog(
+                parent=self, message_type=Gtk.MessageType.WARNING,
+                text="Bật real-time (clamonacc)?", buttons=Gtk.ButtonsType.YES_NO)
+            dlg.format_secondary_text(
+                "clamd chạy thường trực tốn ~300-400 MB RAM.\n"
+                "Phạm vi: CHỈ quét /home — chỉ PHÁT HIỆN, không chặn file.\n"
+                "Bạn chắc chắn muốn bật?")
+            ok = dlg.run() == Gtk.ResponseType.YES
+            dlg.destroy()
+            if not ok:
+                return
+        rc, out = run_cmd(["pkexec", helper, action])
         self._append_log(f"\n[real-time] {out or ('thành công' if rc == 0 else 'thất bại')}\n")
         self._refresh_scan_status()
 
-    def _start_scan(self, paths: list[str]):
+    def _start_scan(self, paths: list[str], full: bool = False):
         if self.scanning:
             self._append_log("\n[!] Đang có lần quét khác chạy.\n")
             return
@@ -167,20 +247,18 @@ class SecurityApp(Gtk.Window):
         if not paths:
             self._append_log("\n[!] Không có thư mục nào để quét.\n")
             return
-        if service_active("clamav-daemon"):
-            # clamd đang chạy: dùng clamdscan client cho nhẹ (nạp DB 1 lần duy nhất)
-            cmd = ["clamdscan", "--multiscan", "--fdpass"] + paths
-        else:
-            cmd = ["clamscan", "-r", "--max-scansize=400M"] + paths
+        cmd, note = build_scan_cmd(paths, full)
         self.scanning = True
         self._set_scan_ui(locked=True)
-        self._append_log(f"\n=== Bắt đầu quét: {' '.join(paths)} ===\n")
-        threading.Thread(target=self._scan_worker, args=(cmd,), daemon=True).start()
+        self._append_log(f"\n=== Bắt đầu quét: {' '.join(paths)} ===\n({note})\n")
+        threading.Thread(target=self._scan_worker, args=(cmd, note), daemon=True).start()
 
-    def _scan_worker(self, cmd: list[str]):
+    def _scan_worker(self, cmd: list[str], note: str):
         def ui(fn, *a):
             GLib.idle_add(fn, *a)
 
+        ui(self._append_log, f"(chế độ: {note})\n")
+        summary = "Quét không hoàn tất."
         try:
             self.scan_proc = subprocess.Popen(
                 cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -196,6 +274,14 @@ class SecurityApp(Gtk.Window):
                 elif "FOUND" in line:
                     infected += 1
                     ui(self._append_log, f"⚠ {line.strip()}\n")
+                elif line.strip():
+                    # chỉ hiển thị phần tóm tắt/cảnh báo, không in từng file OK
+                    s = line.strip()
+                    if (s.startswith("---") or s.startswith("Infected") or
+                            s.startswith("Scanned") or s.startswith("Skipped") or
+                            s.startswith("Time") or s.startswith("Start Date") or
+                            "Warning" in s or "Error" in s):
+                        ui(self._append_log, line)
             rc = self.scan_proc.wait()
             summary = (f"Hoàn tất (mã {rc}). Đã quét ~{files} file, "
                        f"{infected} file đáng ngờ.")
@@ -203,9 +289,16 @@ class SecurityApp(Gtk.Window):
             ui(self.lbl_progress.set_text,
                ("Sạch bọ ✓ — " + summary) if (rc == 0 and infected == 0) else summary)
         except Exception as exc:
-            ui(self._append_log, f"\n[!] Lỗi khi quét: {exc}\n")
+            summary = f"Lỗi khi quét: {exc}"
+            ui(self._append_log, f"\n[!] {summary}\n")
             ui(self.lbl_progress.set_text, "Lỗi khi quét.")
         finally:
+            try:
+                os.makedirs(os.path.dirname(HISTORY_FILE), exist_ok=True)
+                with open(HISTORY_FILE, "a", encoding="utf-8") as fh:
+                    fh.write(f"{datetime.datetime.now():%F %T}\t{summary}\n")
+            except OSError:
+                pass
             self.scan_proc = None
             ui(self._set_scan_ui, False)
             ui(setattr, self, "scanning", False)

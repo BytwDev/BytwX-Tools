@@ -24,8 +24,8 @@ for m in "${MOUNTS[@]}"; do
   [ -d "$m" ] || continue
   log "Bắt đầu quét: $m"
   notify "Đang quét USB: $m"
-  # -i: chỉ in file đáng ngờ; --max-scansize: bỏ qua file khổng lồ (ISO/phim)
-  OUT=$(clamscan -r -i --max-scansize=400M "$m" 2>/dev/null || true)
+  # -i: chỉ in file đáng ngờ; giới hạn kích thước: bỏ qua ISO/phim/ổ ảo khổng lồ
+  OUT=$(clamscan -r -i --max-filesize=200M --max-scansize=800M "$m" 2>/dev/null || true)
   INFECTED="$(printf '%s\n' "$OUT" | grep -c 'FOUND' || true)"
   INFECTED="${INFECTED:-0}"
   if [ "$INFECTED" -gt 0 ]; then

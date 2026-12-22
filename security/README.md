@@ -29,9 +29,21 @@ Phụ thuộc GUI: `python3`, `python3-gi`, `gir1.2-gtk-3.0` (XFCE có sẵn).
 ## Nguyên tắc thiết kế (máy 2–8 GB RAM)
 
 1. **Mặc định KHÔNG chạy clamd thường trực** — quét theo yêu cầu + tự quét USB khi cắm (udev).
-2. Real-time là công tắc, bật có cảnh báo RAM rõ ràng.
+2. Real-time là công tắc: chỉ quét **/home**, chỉ **PHÁT HIỆN không chặn file** (`OnAccessPrevention false`), bật có cảnh báo RAM. Cấu hình nằm trong khối đánh dấu BEGIN/END trong `clamd.conf` — tắt là xóa sạch, không để rác.
 3. Mọi thao tác cần quyền đi qua `pkexec` (polkit), không chạy app bằng sudo.
 4. App KHÔNG tự cài gì — cài đặt phụ thuộc là việc của gói `.deb` (BytwX-Packages) khi đóng gói.
+5. Không bật PUA detection (heuristic báo nhầm nhiều nhất của ClamAV) — giảm false positive từ gốc.
+
+## Chống quét nhầm (false positive / quét sai chỗ)
+
+| Cơ chế | Chi tiết |
+|---|---|
+| Loại trừ mặc định khi quét toàn bộ | `/proc`, `/sys`, `/dev`, `/run` (pseudo-fs — quét sẽ treo máy), `/var/lib/clamav` (DB — heuristic dễ báo nhầm), Docker/snap, `/media`, `/boot/efi`. Regex được neo `^/proc(/|$)` để không trúng nhầm `/usr/share/proc...` |
+| Giới hạn kích thước | `--max-filesize=200M`, `--max-scansize=800M` — bỏ qua ISO/phim/ổ ảo khổng lồ thay vì "Skipped" âm thầm |
+| PUA | Mặc định **tắt** (clamscan không nhận cờ `--detect-pua`) |
+| Config người dùng | `~/.config/bytwx-security/exclude-dirs.conf` + `exclude-files.conf` (regex, mẫu trong `data/config/`) |
+| clamdscan | KHÔNG hỗ trợ `--exclude-*` — loại trừ của clamd nằm trong `/etc/clamav/clamd.conf` (app ghi chú rõ khi chạy chế độ này) |
+| Lịch sử | Mỗi lần quét ghi 1 dòng vào `~/.local/share/bytwx-security/history.log` |
 
 ## Đóng gói về sau
 
