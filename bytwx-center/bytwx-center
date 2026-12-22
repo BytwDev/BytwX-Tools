@@ -204,10 +204,13 @@ class CenterApp(Gtk.Window):
         box.pack_start(scroll, True, True, 0)
         return box
 
-    def _worker(self, cmds_done, after):
-        """Chạy các lệnh trong thread nền, in log ra text view, rồi gọi after()."""
+    def _worker(self, cmds_done, after, tv=None):
+        """Chạy các lệnh trong thread nền, in log ra text view (mặc định tab Cập nhật),
+        rồi gọi after(). tv: chỉ định text view khác (vd tab Khôi phục)."""
+        tv = tv or self.tv_upd
+
         def append(text):
-            buf = self.tv_upd.get_buffer()
+            buf = tv.get_buffer()
             buf.insert(buf.get_end_iter(), text)
 
         def ui(fn, *a):
@@ -326,7 +329,8 @@ class CenterApp(Gtk.Window):
         threading.Thread(
             target=self._worker,
             args=(["pkexec timeshift --create", ["pkexec", "timeshift", "--create",
-                                                 "--comments", "BytwX Center"], 1800], done),
+                                                 "--comments", "BytwX Center"], 1800],
+                  done, self.tv_rec),
             daemon=True).start()
 
     def _timeshift_list(self):
@@ -336,7 +340,7 @@ class CenterApp(Gtk.Window):
         threading.Thread(
             target=self._worker,
             args=(["pkexec timeshift --list", ["pkexec", "timeshift", "--list"], 120],
-                  lambda: None),
+                  lambda: None, self.tv_rec),
             daemon=True).start()
 
     # ---------- TAB 4: Hệ thống ----------
