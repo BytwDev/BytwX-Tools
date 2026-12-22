@@ -1,0 +1,2 @@
+# Buộc xuống dòng LF cho mọi file text — mã nguồn Python/Vala/C gãy nếu bị đổi thành CRLF trên Windows
+* text=auto eol=lf

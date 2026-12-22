@@ -1,0 +1,9 @@
+# Bản clone gốc linuxmint — chỉ dùng cục bộ, KHÔNG commit
+vendor/
+
+# File tạm khi build/test
+__pycache__/
+*.pyc
+*.log
+work/
+build/
