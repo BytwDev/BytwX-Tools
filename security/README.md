@@ -53,6 +53,15 @@ Phụ thuộc GUI: `python3`, `python3-gi`, `gir1.2-gtk-3.0` (XFCE có sẵn).
 
 - [x] Khung GUI 3 tab (Quét / Firewall / AppArmor)
 - [x] Script USB auto-scan + udev + systemd template
-- [ ] Quarantine có quản lý (di chuyển file, khôi phục)
-- [ ] Lịch quét định kỳ (systemd timer)
+- [x] Quarantine có quản lý (metadata json, khôi phục, xóa vĩnh viễn)
+- [x] Lịch quét định kỳ (bytwx-quickscan.timer — CN 03:00, chỉ phát hiện + thông báo)
+- [x] Đóng gói .deb: BytwX-Packages/packages/bytwx-security/ (postinst nạp udev+systemd)
+- [x] Selftest EICAR tự động: `bytwx-security-selftest`
+- [x] Checklist kiểm thử máy ảo: tests/test-checklist.md
 - [ ] Biểu tượng tray + thống kê
+- [ ] Quarantine file hệ thống (quyền root, qua pkexec)
+
+## Kiểm thử
+
+1. Trên máy ảo: chạy `bytwx-security-selftest` — tự kiểm engine + phát hiện EICAR + cách ly + khôi phục.
+2. Làm theo `tests/test-checklist.md` (USB, lịch, chống quét nhầm, real-time, quyền).
