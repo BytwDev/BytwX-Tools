@@ -16,6 +16,20 @@ BytwX-Tools/
 2. Copy mã nguồn gốc ra thư mục tool (`mintwelcome/`), rồi sửa trên bản copy đó — vendor giữ làm bản đối chiếu khi upstream cập nhật.
 3. Khi sửa xong: tạo/ cập nhật gói trong `BytwX-Packages/packages/<tên-tool>/debian/` → CI tự build `.deb` → đẩy lên Releases → `BytwX-OS` nạp vào khi build ISO.
 
+## Repo Mint gốc đã tải về `vendor/` (cục bộ, gitignored)
+
+| Repo | Dung lượng | Ghi chú |
+|---|---|---|
+| `mintwelcome` | 0,3 MB | Công cụ đầu tiên sẽ sửa |
+| `mintdesktop` | 0,6 MB | |
+| `mintsources` | 1,0 MB | |
+| `mintupdate` | 4,5 MB | |
+| `mintbackup` | 0,4 MB | Còn lại: tải thêm khi có nhu cầu sửa |
+| `mintlocale` | 0,3 MB | |
+| `mintnanny` | 0,2 MB | |
+| `mintstick` | 0,3 MB | |
+| `mintupload` | 0,3 MB | |
+
 ## Ghi chú nguồn (đã kiểm chứng trong `agents.md`)
 
 - Công cụ Mint: `github.com/linuxmint/<tên>` — `mintwelcome`, `mintdesktop`, `mintbackup`, `mintlocale`, `mintnanny`, `mintstick`, `mintupload`...
