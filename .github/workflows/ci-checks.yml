@@ -1,0 +1,54 @@
+# language: yaml · file: .github/workflows/ci-checks.yml · target: GitHub Actions (ubuntu-latest)
+# CI nhanh cho mọi push/PR vào BytwX-Tools (mã nguồn công cụ BytwX):
+#   lint     — bash -n + py_compile mọi công cụ (bỏ qua vendor/)
+#   security — gitleaks quét secret/token rò rỉ (CHẶN)
+
+name: CI checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Kiểm tra bug / cú pháp
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lấy mã nguồn
+        uses: actions/checkout@v4
+
+      - name: bash -n + compile Python mọi công cụ
+        run: |
+          set -euo pipefail
+          FAIL=0
+          while IFS= read -r -d '' f; do
+            head -n1 "$f" | grep -qE '#!' || continue
+            shebang="$(head -n1 "$f")"
+            case "$shebang" in
+              *bash*|*"/sh")
+                bash -n "$f" || { echo "::error::bash -n FAIL: $f"; FAIL=1; } ;;
+              *python3*)
+                python3 -m py_compile "$f" || { echo "::error::py_compile FAIL: $f"; FAIL=1; } ;;
+            esac
+          done < <(find . -path './.git' -prune -o -path './vendor' -prune -o -type f -print0)
+          [ "$FAIL" = "0" ] || exit 1
+          echo "lint OK"
+
+  security:
+    name: Quét bảo mật (secret rò rỉ)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lấy mã nguồn (đủ lịch sử cho gitleaks)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Gitleaks — quét secret/token/key trong repo (CHẶN merge)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
