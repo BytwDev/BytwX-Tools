@@ -6,12 +6,21 @@
 
 ```text
 BytwX-Tools/
-├── mintwelcome/     # công cụ đầu tiên được sửa (màn hình chào mừng — dễ thấy, dễ test)
+├── mintwelcome/     # BytwX Welcome — màn hình chào mừng 5 thẻ (gói mintwelcome, thay bản Mint)
 ├── security/        # BytwX Security — "Defender" của BytwX (GUI quét ClamAV + ufw + AppArmor)
-│                    #   → ứng viên tách thành repo BytwX-Security khi có .deb đầu tiên
-├── bytwx-center/    # BytwX Center — Thiết bị / Cập nhật (package BytwX) / Khôi phục / Hệ thống
+├── bytwx-center/    # BytwX Center 0.3 — Thiết bị / Gói việc làm (bytwx-bundles) / Cài nhanh /
+│                    #   Cập nhật / Dịch vụ / Khôi phục / Hệ thống
+├── bytwx-update/    # BytwX Update 1.0 — cập nhật HỢP NHẤT: gói BytwX (GitHub Release + SHA256SUMS),
+│                    #   APT, Flatpak, firmware & ClamAV; systemd user timer kiểm tra hằng ngày
+├── bytwx-firstboot/ # BytwX First Boot 0.3 — trợ lý 4 bước sau khi cài lên máy thật
+├── bytwx-info/      # BytwX Info 0.2 — bảng thông tin terminal (thêm GPU, SMART, TCP, EarlyOOM)
+├── bytwx-clean/     # BytwX Clean — dọn rác 1 chạm
 └── <tool-khác>/     # mintdesktop, mintsources, mintupdate... khi có nhu cầu
 ```
+
+> Giao diện & tiện ích không cần đóng gói `.deb` (`bytwx-layout`, `bytwx-effects`,
+> `bytwx-desktop-fallback`, `picom.conf`, `layouts/*.xml`, `cursors/BytwX-Cursor-*`) nằm ở
+> `BytwX-Desktop`; `BytwX-OS/scripts/build.sh` + `customize.sh` cài chúng vào rootfs.
 
 ## Quy tắc làm việc
 
