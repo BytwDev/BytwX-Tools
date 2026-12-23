@@ -1,4 +1,4 @@
-# BytwX Security — "Defender" của BytwX
+﻿# BytwX Security — "Defender" của BytwX
 
 > Trung tâm bảo mật: quét virus (ClamAV), tường lửa (ufw), AppArmor — viết bằng Python 3 + GTK3 để hoà với XFCE.
 
@@ -25,6 +25,7 @@ security/
 | Mandatory Access | `apparmor` | Trạng thái số profile (Ubuntu/Mint bật sẵn) |
 | Tinh chỉnh sysctl | `bytwx-hardening-setup` | Ghi `/etc/sysctl.d/99-bytwx-security.conf` (ẩn kernel, chống SYN flood/giả mạo nguồn, chặn redirect ICMP, ASLR, bảo vệ hardlink/symlink, Yama ptrace, hạn mức inotify cho IDE, BBR+fq cho mạng yếu) |
 | Chẩn đoán | tab **Kiểm tra** / `bytwx-security --audit` | UFW, AppArmor, mức khớp sysctl, tuổi DB ClamAV, lịch quét, real-time, SSH, cổng nghe công khai + nút **Khắc phục nhanh** (bật UFW + sysctl trong 1 lần pkexec) |
+| Điểm an toàn (0.6) | đầu tab **Kiểm tra** | Điểm 0–100 từ 5 tiêu chí × 20 điểm: UFW bật · DB ClamAV mới (≤3 ngày đủ điểm, ≤7 ngày nửa điểm) · có snapshot Timeshift ≤ 14 ngày (gọi `bytwx-restore --check-recent`) · earlyoom chạy · không có bản vá `-security` chờ. Nhãn màu: ≥80 An toàn tốt / 50–79 Cần chú ý / <50 Có rủi ro; kèm nút sửa nhanh (Bật UFW, Cập nhật DB, Bật earlyoom, Mở BytwX Restore, Mở BytwX Update) và nút **Chấm lại** chạy nền |
 
 Phụ thuộc GUI: `python3`, `python3-gi`, `gir1.2-gtk-3.0` (XFCE có sẵn).
 
@@ -49,24 +50,6 @@ Phụ thuộc GUI: `python3`, `python3-gi`, `gir1.2-gtk-3.0` (XFCE có sẵn).
 
 ## Đóng gói
 
-Gói `bytwx-security` nằm tại `BytwX-Packages/packages/bytwx-security/` (Depends và postinst xem `debian/control`, `debian/postinst`). Bản `0.5+bytwx1` (BytwX 0.2) thêm khóa sysctl `fs.inotify.max_user_watches/max_user_instances` (IDE/watcher) và `net.core.default_qdisc=fq` + `net.ipv4.tcp_congestion_control=bbr` (mạng 4G/WiFi yếu); cùng các nâng cấp trước đó: cập nhật DB virus bằng freshclam, quét nhanh Downloads/USB, tinh chỉnh sysctl mở rộng và tab **Kiểm tra** chẩn đoán bảo mật; mã nguồn ở đây được đồng bộ sang Packages bằng `scripts/sync-from-tools.sh`. Việc kiểm thử runtime (GUI, EICAR, USB, lịch quét, audit) thực hiện trên máy ảo khi ISO v0.2 sẵn sàng.
+Gói `bytwx-security` nằm tại `BytwX-Packages/packages/bytwx-security/` (Depends và postinst xem `debian/control`, `debian/postinst`). Bản `0.6+bytwx1` (BytwX 0.2) thêm **Điểm an toàn hệ thống 0–100** ở tab **Kiểm tra** (5 tiêu chí + nút sửa nhanh + liên kết BytwX Restore/Update) — xem bảng trên; bản trước đã có khóa sysctl inotify/BBR, freshclam, quét USB, khắc phục nhanh. Mã nguồn ở đây được đồng bộ sang Packages bằng `scripts/sync-from-tools.sh`. Việc kiểm thử runtime (GUI, EICAR, USB, lịch quét, audit, chấm điểm) thực hiện trên máy ảo khi ISO v0.2 sẵn sàng.
 
-## Lộ trình
 
-- [x] Khung GUI 3 tab (Quét / Firewall / AppArmor)
-- [x] Script USB auto-scan + udev + systemd template
-- [x] Quarantine có quản lý (metadata json, khôi phục, xóa vĩnh viễn)
-- [x] Lịch quét định kỳ (bytwx-quickscan.timer — CN 03:00, chỉ phát hiện + thông báo)
-- [x] Đóng gói .deb: BytwX-Packages/packages/bytwx-security/ (postinst nạp udev+systemd)
-- [x] Selftest EICAR tự động: `bytwx-security-selftest`
-- [x] Checklist kiểm thử máy ảo: tests/test-checklist.md
-- [x] BytwX 0.2: cập nhật DB virus (freshclam), quét nhanh Downloads/USB, tinh chỉnh sysctl mở rộng
-- [x] BytwX 0.2: tab Kiểm tra chẩn đoán bảo mật + `bytwx-security --audit` + Khắc phục nhanh
-- [x] BytwX 0.2: mở rộng sysctl — inotify cho IDE/watcher, BBR + fq cho mạng yếu
-- [ ] Biểu tượng tray + thống kê
-- [ ] Quarantine file hệ thống (quyền root, qua pkexec)
-
-## Kiểm thử
-
-1. Trên máy ảo: chạy `bytwx-security-selftest` — tự kiểm engine + phát hiện EICAR + cách ly + khôi phục.
-2. Làm theo `tests/test-checklist.md` (USB, lịch, chống quét nhầm, real-time, quyền).

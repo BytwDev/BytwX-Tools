@@ -1,6 +1,16 @@
-# BytwX Update 1.0 — trung tâm cập nhật hợp nhất
+# BytwX Update 1.1 — trung tâm cập nhật hợp nhất
 
 > Một app GTK3 gom **mọi** cập nhật của BytwX vào một chỗ: gói BytwX tự build (GitHub Release), APT, Flatpak, firmware & ClamAV. Đóng gói thành `bytwx-update` (BytwX-Packages), kèm systemd **user** timer kiểm tra hằng ngày (chỉ báo, **không tự cài**).
+
+## 1.1 mới: nhắc mốc BytwX Restore + bảo vệ sau kernel
+
+- **Trước update lớn** (nhóm APT / Gói BytwX): nếu quá 7 ngày chưa có mốc Timeshift thì
+  hỏi "Tạo mốc & tiếp tục / Tiếp tục không tạo mốc / Hủy" (đọc mốc không cần root,
+  không nhắc lại nếu đã có mốc gần / không đọc được).
+- **Sau update có kernel**: banner nói rõ hướng dẫn khôi phục + nút **Mở BytwX Restore**.
+- Thẻ trạng thái có nút **Mở BytwX Restore**; chưa cài Timeshift → empty state +
+  nút **Cài Timeshift** (qua pkexec).
+- CSS: bỏ qua CSS tối khi theme đang Fluent-Light (tương phản cả sáng lẫn tối).
 
 ## 4 nhóm cập nhật (chọn được từng nhóm)
 
