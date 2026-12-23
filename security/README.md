@@ -21,8 +21,10 @@ security/
 |---|---|---|
 | Engine quét | `clamav` | `clamscan` — quét theo yêu cầu; DB virus cập nhật qua `freshclam` |
 | Real-time (tùy chọn) | `clamav-daemon` | `clamd` + `clamonacc` — ON/OFF trong app, **cảnh báo tốn ~400 MB RAM** |
-| Tường lửa | `ufw` | Bật/tắt + trạng thái |
+| Tường lửa | `ufw` | Bật/tắt + trạng thái + chính sách mặc định |
 | Mandatory Access | `apparmor` | Trạng thái số profile (Ubuntu/Mint bật sẵn) |
+| Tinh chỉnh sysctl | `bytwx-hardening-setup` | Ghi `/etc/sysctl.d/99-bytwx-security.conf` (ẩn kernel, chống SYN flood/giả mạo nguồn, chặn redirect ICMP, ASLR, bảo vệ hardlink/symlink, Yama ptrace) |
+| Chẩn đoán | tab **Kiểm tra** / `bytwx-security --audit` | UFW, AppArmor, mức khớp sysctl, tuổi DB ClamAV, lịch quét, real-time, SSH, cổng nghe công khai + nút **Khắc phục nhanh** (bật UFW + sysctl trong 1 lần pkexec) |
 
 Phụ thuộc GUI: `python3`, `python3-gi`, `gir1.2-gtk-3.0` (XFCE có sẵn).
 
@@ -47,7 +49,7 @@ Phụ thuộc GUI: `python3`, `python3-gi`, `gir1.2-gtk-3.0` (XFCE có sẵn).
 
 ## Đóng gói
 
-Gói `bytwx-security` nằm tại `BytwX-Packages/packages/bytwx-security/` (Depends và postinst xem `debian/control`, `debian/postinst`). Bản `0.2+bytwx1` đã được build và phát hành trong Release `v0.3` của `BytwX-Packages`; mã nguồn ở đây được đồng bộ sang Packages bằng `scripts/sync-from-tools.sh`. Việc kiểm thử runtime (GUI, EICAR, USB, lịch quét) thực hiện trên máy ảo khi ISO v0.1 sẵn sàng.
+Gói `bytwx-security` nằm tại `BytwX-Packages/packages/bytwx-security/` (Depends và postinst xem `debian/control`, `debian/postinst`). Bản `0.4+bytwx1` (BytwX 0.2) thêm cập nhật DB virus bằng freshclam, quét nhanh Downloads/USB, tinh chỉnh sysctl mở rộng và tab **Kiểm tra** chẩn đoán bảo mật; mã nguồn ở đây được đồng bộ sang Packages bằng `scripts/sync-from-tools.sh`. Việc kiểm thử runtime (GUI, EICAR, USB, lịch quét, audit) thực hiện trên máy ảo khi ISO v0.2 sẵn sàng.
 
 ## Lộ trình
 
@@ -58,6 +60,8 @@ Gói `bytwx-security` nằm tại `BytwX-Packages/packages/bytwx-security/` (Dep
 - [x] Đóng gói .deb: BytwX-Packages/packages/bytwx-security/ (postinst nạp udev+systemd)
 - [x] Selftest EICAR tự động: `bytwx-security-selftest`
 - [x] Checklist kiểm thử máy ảo: tests/test-checklist.md
+- [x] BytwX 0.2: cập nhật DB virus (freshclam), quét nhanh Downloads/USB, tinh chỉnh sysctl mở rộng
+- [x] BytwX 0.2: tab Kiểm tra chẩn đoán bảo mật + `bytwx-security --audit` + Khắc phục nhanh
 - [ ] Biểu tượng tray + thống kê
 - [ ] Quarantine file hệ thống (quyền root, qua pkexec)
 
