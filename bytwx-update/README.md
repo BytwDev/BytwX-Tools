@@ -24,7 +24,12 @@ Timer user (bật sẵn): `systemctl --user list-timers 'bytwx-*'`.
 ## An toàn
 
 - `.deb` phải khớp **cả** `SHA256SUMS` **lẫn** `update-manifest.json` (`packages[].sha256`) — lệch là từ chối cài; xác minh chạy lại bên trong phiên pkexec ngay trước khi cài.
-- Bản vá đánh mã `BX01.YYYYMMDD.NN`, so từng gói với bản đang cài.
+- Release có `SHA256SUMS.sig` (ký minisign) thì bắt buộc xác minh chữ ký bằng public key
+  tại `/etc/bytwx/bytwx-minisign.pub` — thiếu key hoặc thiếu minisign là từ chối cài.
+- Bản vá đánh mã `BX01.YYYYMMDD.NN`, so từng gói với bản đang cài; **không cài khi
+  phiên bản remote cũ hơn hoặc không so sánh được** (chống downgrade).
+- Tạm ẩn nhắc cập nhật dùng định dạng chuẩn **epoch (giây)** — both bytwx-update và
+  Cài đặt ghi/đọc chung một định dạng, có test đọc chéo trong `tests/`.
 - Sau khi cài, bản vá ghi vào `~/.config/bytwx-update/history.json` (hiện trong Cài đặt › BytwX Update › Lịch sử cập nhật).
 - Tạm ẩn nhắc 7 ngày: `~/.config/bytwx-update/paused-until`.
 

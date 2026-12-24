@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Lấy mã nguồn
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
 
       - name: bash -n + compile Python mọi công cụ
         run: |
@@ -39,16 +39,35 @@ jobs:
           [ "$FAIL" = "0" ] || exit 1
           echo "lint OK"
 
+      - name: shellcheck — chỉ chặn lỗi mức error (chặn merge)
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y --no-install-recommends shellcheck >/dev/null
+          FAIL=0
+          while IFS= read -r -d '' f; do
+            head -n1 "$f" | grep -qE '#!' || continue
+            head -n1 "$f" | grep -qE 'bash|/sh' || continue
+            shellcheck -S error "$f" || { echo "::error::shellcheck FAIL: $f"; FAIL=1; }
+          done < <(find . -path './.git' -prune -o -path './vendor' -prune -o -type f -print0)
+          [ "$FAIL" = "0" ] || exit 1
+          echo "shellcheck (error level) OK"
+
+      - name: pytest — test hành vi các hàm thuần
+        run: |
+          set -euo pipefail
+          pip install --quiet pytest || pip3 install --quiet pytest
+          python3 -m pytest tests -q
+
   security:
     name: Quét bảo mật (secret rò rỉ)
     runs-on: ubuntu-latest
     steps:
       - name: Lấy mã nguồn (đủ lịch sử cho gitleaks)
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
         with:
           fetch-depth: 0
 
       - name: Gitleaks — quét secret/token/key trong repo (CHẶN merge)
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7  # v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
