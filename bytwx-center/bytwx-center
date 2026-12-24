@@ -3314,7 +3314,7 @@ class PagesMixin4(PagesMixin3):
         sw, box = self.new_page("update/history", "Lịch sử cập nhật", "", crumb="BytwX Update")
         hist = read_update_history()
         if not hist:
-            lbl = Gtk.Label(label="Chưa có bản vá nào được cài qua BytwX Update. Khi bạn cài bản vá (ví dụ BX01001–BX01015 của dòng v0.1), chúng sẽ xuất hiện tại đây kèm thời gian và tên gói.", xalign=0)
+            lbl = Gtk.Label(label="Chưa có bản vá nào được cài qua BytwX Update. Bản vá bạn cài sẽ hiện tại đây.", xalign=0)
             lbl.get_style_context().add_class("bx-desc")
             lbl.set_line_wrap(True)
             lbl.set_max_width_chars(96)
@@ -3364,7 +3364,7 @@ class PagesMixin4(PagesMixin3):
                 self.toast("Không lưu được thiết lập.")
         self.sw_row(box, "Tạo mốc khôi phục trước khi cập nhật", "Khuyến nghị bật nếu bạn đã cài Timeshift — giúp quay lại trạng thái cũ nếu bản vá gây lỗi.", "document-revert-symbolic", os.path.exists(snapf), snap_toggle, page="update/advanced")
         self.info_row(box, "Kênh cập nhật", "Ổn định (khuyến nghị) — chỉ nhận bản vá đã kiểm thử trên máy thật và máy ảo.", "emblem-ok-symbolic")
-        self.info_row(box, "Dòng phát hành", "BytwX 0.2 · gói BytwX 0.1 (các bản vá BX01001–BX01015). Bản vá được lưu trong Lịch sử cập nhật sau khi cài.", "software-update-available-symbolic")
+        self.info_row(box, "Phiên bản", "BytwX 0.2", "software-update-available-symbolic")
         return sw
 
 
