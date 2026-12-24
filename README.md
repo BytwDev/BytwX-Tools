@@ -8,10 +8,11 @@
 BytwX-Tools/
 ├── mintwelcome/     # BytwX Welcome — màn hình chào mừng 5 thẻ (gói mintwelcome, thay bản Mint)
 ├── security/        # BytwX Security — "Defender" của BytwX (GUI quét ClamAV + ufw + AppArmor)
-├── bytwx-center/    # BytwX Center 0.3 — Thiết bị / Gói việc làm (bytwx-bundles) / Cài nhanh /
-│                    #   Cập nhật / Dịch vụ / Khôi phục / Hệ thống
-├── bytwx-update/    # BytwX Update 1.0 — cập nhật HỢP NHẤT: gói BytwX (GitHub Release + SHA256SUMS),
-│                    #   APT, Flatpak, firmware & ClamAV; systemd user timer kiểm tra hằng ngày
+├── bytwx-center/    # BytwX Settings 0.5 — trung tâm cài đặt hợp nhất (sidebar + tìm kiếm + 8 trang
+│                    #   thẻ cài đặt kiểu Windows 11): Trang chủ / Hệ thống / Cá nhân hóa / Ứng dụng /
+│                    #   Dọn dẹp & Ổ cứng / Cập nhật / An toàn & Khôi phục / Mạng & Tiện ích
+├── bytwx-update/    # BytwX Update 1.2 — cập nhật HỢP NHẤT: gói BytwX (GitHub Release + SHA256SUMS +
+│                    #   update-manifest.json BX0100x), APT, Flatpak, firmware & ClamAV; user timer
 ├── bytwx-firstboot/ # BytwX First Boot 0.3 — trợ lý 4 bước sau khi cài lên máy thật
 ├── bytwx-info/      # BytwX Info 0.2 — bảng thông tin terminal (thêm GPU, SMART, TCP, EarlyOOM)
 ├── bytwx-clean/     # BytwX Clean — dọn rác 1 chạm

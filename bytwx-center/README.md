@@ -1,18 +1,26 @@
-# BytwX Center 0.3 — trung tâm vận hành
+# BytwX Settings 0.5 (`bytwx-center`) — trung tâm cài đặt hợp nhất
 
-> Một app gom các việc thường ngày của BytwX: **Thiết bị**, **Gói việc làm**, **Cài nhanh**, **Cập nhật**, **Dịch vụ nền**, **Khôi phục**, **Hệ thống**. Python 3 + GTK3, giao diện tối Fluent, thao tác quyền qua `pkexec` (không chạy `sudo` trực tiếp).
+> Một app GTK3 thay cho BytwX Center kiểu tab cũ: **8 trang** gom toàn bộ việc cài đặt & vận hành BytwX, giao diện **Fluent Dark kiểu Windows 11** (sidebar ~230 px + ô tìm kiếm phía trên + thẻ cài đặt cao 64 px). Quyền root chỉ đi qua `pkexec` (app không chạy `sudo`).
 
-## Phạm vi từng tab
+## Giao diện
 
-| Tab | Làm gì | Lệnh dùng |
+- **Sidebar** `Gtk.StackSidebar` + **tìm kiếm tức thì** (lọc thẻ theo tiêu đề, mô tả, từ khóa; tự chuyển tới trang đầu tiên có kết quả).
+- **SettingsCard**: icon riêng + tiêu đề + mô tả 1 dòng + công tắc / nút / nút `›` ở bên phải; tối đa 1 nút chính (accent `#60cdff`) mỗi trang.
+- **Nhật ký kỹ thuật ẩn** trong mục “Xem chi tiết” của từng trang (không bật lên vì lệnh `pactl`/`nmcli`/`systemctl`/`smartctl`… thông thường), chỉ tự mở khi có lỗi.
+- Tự chọn bảng màu tối/sáng theo theme GTK đang dùng (`Fluent-Dark` / `Fluent`).
+
+## 8 trang
+
+| Trang | Nội dung chính | Lệnh dùng |
 |---|---|---|
-| Thiết bị | Loa mặc định, WiFi on/off, Bluetooth on/off, mở Driver Manager; **đổi bố cục taskbar** Win11 / Docklike / Truyền thống; **bật/tắt hiệu ứng picom** | `pactl`, `nmcli`, `rfkill` (pkexec), `mintdrivers`, `bytwx-layout`, `bytwx-effects` |
-| Gói việc làm | 3 gói cài **một chạm** (Dev, Đồ họa & Ảnh, Sáng tạo & Văn phòng) — phần lõi nhẹ có sẵn trong ISO, phần nặng tải khi bấm | `pkexec bytwx-bundles <dev\|graphics\|creator>` (APT + Flatpak/Flathub) |
-| Cài nhanh | Cài lẻ app phổ biến (APT + Flatpak) để ISO khỏi phình | `apt-get`, `flatpak` |
-| Cập nhật | Nút **Mở BytwX Update** (công cụ hợp nhất, khuyến nghị) + công cụ APT dự phòng + gói BytwX đang hold + cập nhật DB ClamAV | `bytwx-update`, `apt`, `apt-mark`, `freshclam` |
-| Dịch vụ | Bật/tắt dịch vụ nền để tiết kiệm RAM (bluetooth, cups, avahi, ModemManager, timer…) | `systemctl` (pkexec) |
-| Khôi phục | Tạo/list snapshot Timeshift, mở `timeshift-gtk`, hướng dẫn cứu hộ chroot | `timeshift` (pkexec) |
-| Hệ thống | zram + sysctl đã áp, dịch vụ then chốt, dịch vụ lỗi, **GPU (lspci -nnk)**, **sức khỏe SSD/NVMe (SMART)**, nhiệt độ (lm-sensors) | `zramctl`, `systemctl`, `lspci`, `smartctl`, `sensors` |
+| **Trang chủ** | Tổng quan: nút mở Cập nhật, zram, ổ đĩa, bảo mật, khôi phục, công tắc Wi-Fi/Bluetooth, giao diện, hệ điều hành, lối tắt | đọc trạng thái, `nmcli`, `rfkill` |
+| **Hệ thống** | Thông tin hệ thống, bật/tắt zram, dịch vụ lỗi (`grub-initrd-fallback`/`grub2-common` trên Live USB được ẩn), GPU & cảm biến, dọn nhân cũ, mở cài đặt XFCE, 7 dịch vụ nền tiết kiệm RAM | `bytwx-prune-kernels`, `systemctl` (pkexec), `lspci`, `sensors` |
+| **Cá nhân hóa** | Bố cục taskbar (Win11 / Docklike / Truyền thống), hiệu ứng cửa sổ (nhẹ / mượt / kính mờ), Sáng/Tối, áp lại hình nền, phím tắt, phông chữ, biểu tượng Desktop | `bytwx-layout`, `bytwx-effects`, `bytwx-desktop-fallback`, `bytwx-shortcuts` |
+| **Ứng dụng** | 3 gói việc làm cài một chạm (`dev` / `graphics` / `creator`), gỡ ứng dụng, 22 ứng dụng cài nhanh (APT + Flatpak) | `pkexec bytwx-bundles <gói>`, `apt-get`, `flatpak`, `bytwx-uninstaller` |
+| **Dọn dẹp & Ổ cứng** | Dọn rác một chạm, phân tích dung lượng, SMART (báo rõ khi chạy máy ảo), dọn nhân cũ, cảm biến nhiệt, dung lượng ổ đĩa | `pkexec bytwx-clean`, `bytwx-analyze-disk`/`baobab`/`ncdu`, `smartctl`, `df` |
+| **Cập nhật** | Mở **BytwX Update**, APT kiểm tra/nâng cấp, gói BytwX đang hold, dữ liệu virus ClamAV, lịch sử APT | `bytwx-update`, `apt`, `apt-mark`, `freshclam` |
+| **An toàn & Khôi phục** | Mở BytwX Security, công tắc UFW/AppArmor, mốc Timeshift (tạo/list/mở), BytwX Restore, sửa lỗi gói dpkg/APT, hướng dẫn cứu hộ, dọn cache trình duyệt | `ufw`, `systemctl apparmor`, `timeshift`, `bytwx-restore`, `bytwx-security` |
+| **Mạng & Tiện ích** | Wi-Fi, kết nối mạng, Bluetooth, Driver Manager, âm thanh ra (sink), DNS một chạm, mã QR Wi-Fi, Quyền riêng tư, Chơi game/Tập trung, OCR/Clipboard/Spotlight/Phím tắt, `bytwx-info --full` | `nmcli`, `nm-connection-editor`, `mintdrivers`, `pactl`, `pavucontrol`, `bytwx-dns`, `bytwx-wifi-qr`, `bytwx-privacy`, `bytwx-boost`, `bytwx-focus`, `bytwx-ocr`, `bytwx-clipboard`, `bytwx-spotlight`, `bytwx-shortcuts` |
 
 ## Ba gói việc làm (`bytwx-bundles`)
 
@@ -28,10 +36,12 @@ Gói nào không có trong kho sẽ **cảnh báo và bỏ qua**, không làm g�
 
 - Không tắt dịch vụ then chốt (NetworkManager/pipewire/dbus/lightdm) — chỉ hiển thị; dịch vụ thừa đã được xử lý lúc build (`BytwX-OS/scripts/customize.sh`).
 - Không tự cài gì khi mở app: mọi thao tác cài đặt đều sau khi người dùng bấm và xác nhận.
-- Không thay thế hoàn toàn APT: tab Cập nhật vẫn giữ công cụ APT dự phòng; việc cập nhật hợp nhất nằm ở `bytwx-update`.
+- Không thay thế hoàn toàn APT: trang Cập nhật vẫn giữ công cụ APT dự phòng; việc cập nhật hợp nhất nằm ở `bytwx-update`.
+- Không đọc SMART trên máy ảo (báo rõ thay vì hiện số liệu giả).
 
 ## Lộ trình
 
 - [x] 0.2 — 6 tab: Thiết bị, Cài nhanh, Cập nhật, Dịch vụ, Khôi phục, Hệ thống
-- [x] 0.3 — thêm tab "Gói việc làm" (`bytwx-bundles`), đổi bố cục taskbar + bật/tắt picom, GPU + SMART + nhiệt độ, nút mở `bytwx-update`
-- [ ] Ghi nhật ký thao tác gần đây; cảnh báo snapshot Timeshift quá cũ
+- [x] 0.3 — thêm tab “Gói việc làm” (`bytwx-bundles`), đổi bố cục taskbar + bật/tắt hiệu ứng, GPU + SMART + nhiệt độ
+- [x] 0.4 — 8 tab: tách Giao diện, An toàn & Khôi phục, Mạng & Tiện ích
+- [x] 0.5 — viết lại thành **BytwX Settings**: sidebar + tìm kiếm + 8 trang thẻ cài đặt, nhật ký ẩn, tiếng Việt tự nhiên, giữ đủ chức năng 0.4

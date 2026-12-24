@@ -1,8 +1,20 @@
-# BytwX Update 1.1 — trung tâm cập nhật hợp nhất
+# BytwX Update 1.2 — trung tâm cập nhật hợp nhất
 
 > Một app GTK3 gom **mọi** cập nhật của BytwX vào một chỗ: gói BytwX tự build (GitHub Release), APT, Flatpak, firmware & ClamAV. Đóng gói thành `bytwx-update` (BytwX-Packages), kèm systemd **user** timer kiểm tra hằng ngày (chỉ báo, **không tự cài**).
 
-## 1.1 mới: nhắc mốc BytwX Restore + bảo vệ sau kernel
+## 1.2 mới: bảng bản sửa lỗi BX0100x + nhật ký thu gọn
+
+- **Dòng cập nhật lớn 0.1** của BytwX-Packages: một Release duy nhất gom các bản sửa lỗi
+  BX01001, BX01002… mô tả trong asset update-manifest.json
+  (id, 	itle, product, classification, date, size, packages[]).
+- GUI có **bảng gọn kiểu Microsoft Update Catalog** (Mã · Tiêu đề · Sản phẩm · Phân loại · Ngày · Dung lượng),
+  đọc trực tiếp từ manifest của Release mới nhất.
+- Kiểm tra cập nhật so **từng gói** trong manifest.packages[] với bản đang cài
+  (ytwx-center 0.5, ytwx-update 1.2, …), không còn so theo một version chung.
+- **Nhật ký cập nhật & lịch sử APT thu gọn mặc định** (bấm để mở); giao diện Fluent Dark kiểu Windows 11
+  (nền #202020, thẻ #2b2b2b, nhấn #60cdff).
+
+## 1.1: nhắc mốc BytwX Restore + bảo vệ sau kernel
 
 - **Trước update lớn** (nhóm APT / Gói BytwX): nếu quá 7 ngày chưa có mốc Timeshift thì
   hỏi "Tạo mốc & tiếp tục / Tiếp tục không tạo mốc / Hủy" (đọc mốc không cần root,
@@ -16,7 +28,7 @@
 
 | Nhóm | Làm gì | An toàn |
 |---|---|---|
-| **Gói BytwX** (`bytwx`) | Lấy Release mới nhất của `BytwDev/BytwX-Packages` (qua GitHub API `releases/latest`), so `update-manifest.json` + version `dpkg` với bản đang cài | **Bắt buộc** có `SHA256SUMS` và mọi `.deb` phải khớp SHA256; thiếu/lệch ⇒ **từ chối cài** nhóm này. Cài bằng `apt-get install -y --allow-change-held-packages` rồi `apt-mark hold` lại các gói BytwX |
+| **Gói BytwX** (`bytwx`) | Lấy Release mới nhất của `BytwDev/BytwX-Packages` (qua GitHub API `releases/latest` — hiện là dòng lớn `v0.1`), so từng gói trong `update-manifest.json` (`packages[]`) với version `dpkg` đang cài | **Bắt buộc** có `SHA256SUMS` và mọi `.deb` phải khớp SHA256; thiếu/lệch ⇒ **từ chối cài** nhóm này. Cài bằng `apt-get install -y --allow-change-held-packages` rồi `apt-mark hold` lại các gói BytwX |
 | **APT** | `apt-get update` + `apt-get upgrade -y` (tôn trọng gói đang hold) | Gói custom của BytwX đang hold ⇒ không bị bản kho ghi đè |
 | **Flatpak** | `flatpak update -y --noninteractive` (nếu đã cài Flatpak) | Bỏ qua an toàn nếu chưa có Flatpak |
 | **Firmware & ClamAV** | `freshclam` cập nhật DB virus + `fwupd` refresh/get-updates | Lỗi mạng chỉ ghi nhật ký |
@@ -24,7 +36,8 @@
 ## Giao diện
 
 - **Thẻ trạng thái**: bản BytwX đang cài, Release mới nhất, số gói APT / Flatpak / gói BytwX có bản mới, tuổi DB ClamAV, lần kiểm tra gần nhất.
-- **Kiểm tra** / **Cập nhật tất cả** (chỉ theo nhóm được chọn), thanh tiến độ %, nhật ký chi tiết.
+- **Bảng bản sửa lỗi BX0100x** gọn kiểu Microsoft Update Catalog, đọc từ `update-manifest.json`.
+- **Kiểm tra** / **Cập nhật tất cả** (chỉ theo nhóm được chọn), thanh tiến độ %, **nhật ký chi tiết thu gọn** (bấm để mở).
 - **Tạm ẩn 7 ngày** (`~/.config/bytwx-update/paused-until`): ẩn nhắc cập nhật, không ảnh hưởng việc cập nhật thủ công.
 - **Banner khởi động lại** khi có `/var/run/reboot-required` (sau cập nhật kernel/thư viện lõi).
 - **Tùy chọn tạo snapshot Timeshift** trước khi cập nhật (nếu đã cài Timeshift).
