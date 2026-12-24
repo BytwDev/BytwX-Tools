@@ -77,3 +77,9 @@ bytwx-update --check --notify  # kiểm tra + thông báo desktop nếu có cậ
 2. `systemctl --user list-timers 'bytwx-*'` → thấy `bytwx-update-check.timer` đã bật.
 3. Trong GUI: bấm **Kiểm tra** → thẻ trạng thái + nhóm tick sẵn; bỏ tick 1 nhóm → **Cập nhật tất cả** chỉ chạy nhóm còn lại (xem nhật ký).
 4. `apt-mark showhold` sau khi cập nhật nhóm BytwX → các gói `bytwx-*`, `mintwelcome` vẫn còn hold.
+
+## Phiên bản 1.3
+
+- Xác minh **chéo** SHA-256: `SHA256SUMS` và `update-manifest.json` (`packages[].sha256`) phải khớp nhau cho từng `.deb`; lệch là từ chối cài ngay.
+- Sau khi cài gói BytwX thành công, ghi bản vá vào `~/.config/bytwx-update/history.json` (id, tiêu đề, ngày giờ, sản phẩm, phân loại, danh sách gói + sha256) để **BytwX Settings › BytwX Update › Lịch sử cập nhật** hiển thị.
+- Giữ nguyên: tạm dừng nhắc 7 ngày, không bao giờ tự khởi động lại máy, `apt-mark hold` cho gói BytwX.

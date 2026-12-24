@@ -48,3 +48,10 @@ bytwx-notify-watch --dry-run        # xem sẽ cảnh báo gì (không gửi)
 bytwx-focus on 1 && bytwx-focus off # bật rồi tắt trong 1 phút
 bytwx-shortcuts --cli               # in bảng phím tắt
 ```
+
+## Công cụ mới (0.6)
+
+- `bytwx-widgets` (+ `bytwx-widgets.desktop`, launcher góc trái thanh tác vụ, Super + Shift + W): bảng tiện ích **Thời tiết** (wttr.in, có mạng mới tải), **Lịch** tháng có nút chuyển tháng, **RAM/SSD/Pin** — không chạy nền khi đóng.
+- `bytwx-snap` (+ `bytwx-snap.desktop`, Super + Z): hộp chọn bố cục **Hai cột (50/50) · Ba cột (33/33/33) · Cửa sổ chính + phụ (60/40)** dùng `wmctrl` trên xfwm4; cũng chạy `bytwx-snap 2col|3col|60`.
+- `bytwx-exe-helper` (+ desktop MimeType cho `.exe`): trợ lý mở tệp Windows — Office → OnlyOffice/Office Web, Photoshop → Photopea/GIMP, ứng dụng nhỏ → Bottles, Steam → Proton + GameMode; **nói thật** Valorant/LoL (Riot Vanguard) cần Windows dual-boot.
+- `bytwx-record-screen` (+ desktop): bật/dừng ghi màn hình bằng `ffmpeg` vào `~/Videos/BytwX-Recordings`, không cần daemon.

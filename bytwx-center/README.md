@@ -45,3 +45,14 @@ Gói nào không có trong kho sẽ **cảnh báo và bỏ qua**, không làm g�
 - [x] 0.3 — thêm tab “Gói việc làm” (`bytwx-bundles`), đổi bố cục taskbar + bật/tắt hiệu ứng, GPU + SMART + nhiệt độ
 - [x] 0.4 — 8 tab: tách Giao diện, An toàn & Khôi phục, Mạng & Tiện ích
 - [x] 0.5 — viết lại thành **BytwX Settings**: sidebar + tìm kiếm + 8 trang thẻ cài đặt, nhật ký ẩn, tiếng Việt tự nhiên, giữ đủ chức năng 0.4
+
+## Phiên bản 0.6 (BytwX Settings)
+
+- Thanh trên: nút ← quay lại, nhãn **Cài đặt**, ô **Tìm cài đặt** bo tròn căn giữa (tìm trong mọi hàng của 12 mục và trang con).
+- Sidebar: ảnh đại diện tròn + tên tài khoản cục bộ + **12 mục icon màu** (không đóng hộp viền vuông):
+  Trang chủ · Hệ thống · Bluetooth và thiết bị · Mạng và internet · Cá nhân hoá · Ứng dụng · Tài khoản · Thời gian và ngôn ngữ · Chơi trò chơi · Trợ năng · Quyền riêng tư và bảo mật · BytwX Update.
+- Trang con có **breadcrumb** (vd `Hệ thống › Màn hình`) + nút ←; nút ← trên thanh trên quay lại trang trước.
+- Trang chủ: xem trước màn hình + hình nền, lời chào, trạng thái Mạng/Cập nhật, lưới 2 cột **Cài đặt được đề xuất** + **Gói ứng dụng BytwX**, 6 mẫu theme Fluent + **Chế độ màu Sáng/Tối**.
+- Trang con thật: Màn hình (độ sáng, ánh sáng ban đêm, ICC SDR, tỉ lệ, độ phân giải), Âm thanh (loa, micrô, nghe thử micrô 5 giây, trộn âm lượng từng ứng dụng), Nguồn (Cân bằng/Hiệu năng/Tiết kiệm pin, hẹn giờ), Lưu trữ (thanh dung lượng SSD, tự động dọn tệp tạm, dọn ngay), Khắc phục sự cố, Phục hồi (Timeshift), Bảng tạm, Giới thiệu, Máy in và máy quét (CUPS/thêm máy in/quét), Thiết bị di động (LocalSend + mở cổng 53317), Chuột/Bàn phím/USB, Wi-Fi (quét + nhập mật khẩu), Tường lửa, Ứng dụng đã cài/Mặc định/Khởi động/Ứng dụng Windows (.exe), Múi giờ/Ngôn ngữ/Kiểu gõ/Giọng nói (eSpeak NG), Trợ năng 5 nhóm, Quyền riêng tư (Camera/Micrô/Tường lửa/Flatseal/Chẩn đoán), BytwX Update (hero **Bạn đã cập nhật**, kiểm tra bản cập nhật, **Lịch sử cập nhật** đọc từ `~/.config/bytwx-update/history.json`, **Tùy chọn nâng cao**: tự kiểm tra mỗi ngày, không tự khởi động lại, xác minh SHA-256 luôn bật, tạo mốc khôi phục trước khi cập nhật, tạm dừng nhắc 7 ngày).
+- Giao diện Sáng/Tối theo đúng bảng màu Fluent: Sáng nền `#f3f3f3`, hàng `#fbfbfb`, viền `rgba(0,0,0,0.065)`, nhấn `#0067c0`; Tối nền `#202020`, hàng `#2b2b2b`, viền `rgba(255,255,255,0.065)`, nhấn `#60cdff`.
+- Mọi thông báo đều là tiếng Việt tự nhiên; không có AI, không đổ raw output terminal ra giao diện (log kỹ thuật ẩn trong “Xem chi tiết kỹ thuật”, tự mở khi có lỗi).
