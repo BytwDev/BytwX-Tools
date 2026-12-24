@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # language: Python 3 (PyGObject GTK3) · file: BytwX-Tools/bytwx-update/bytwx-update
-# BytwX Update 1.3 — trung tâm cập nhật HỢP NHẤT của BytwX (thay cho mintupdate):
-# 1.3: xác minh chéo SHA-256 giữa update-manifest.json và SHA256SUMS trước khi cài,
+# BytwX Update — trung tâm cập nhật hợp nhất của BytwX:
+#      xác minh chéo SHA-256 giữa update-manifest.json và SHA256SUMS trước khi cài,
 #      lưu lịch sử bản vá đã cài vào ~/.config/bytwx-update/history.json (Settings đọc lại),
 #      không bao giờ tự khởi động lại máy, tạm dừng nhắc 7 ngày.
 #   - Gói BytwX tự build : lấy GitHub Release mới nhất của BytwDev/BytwX-Packages,
@@ -1126,7 +1126,7 @@ def main():
     if "--check" in args:
         return cli_check(notify="--notify" in args)
     if "--help" in args or "-h" in args:
-        print("BytwX Update 1.3\n"
+        print("BytwX Update\n"
               "  bytwx-update               mở giao diện cập nhật hợp nhất\n"
               "  bytwx-update --check       kiểm tra nhanh (dùng cho systemd timer)\n"
               "  bytwx-update --check --notify  kiểm tra + báo bằng notify-send nếu có bản mới")

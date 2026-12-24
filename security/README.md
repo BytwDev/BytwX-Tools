@@ -1,55 +1,49 @@
-﻿# BytwX Security — "Defender" của BytwX
+﻿# bytwx-security
 
-> Trung tâm bảo mật: quét virus (ClamAV), tường lửa (ufw), AppArmor — viết bằng Python 3 + GTK3 để hoà với XFCE.
+Bảo mật BytwX: quét virus ClamAV theo yêu cầu, tường lửa UFW, AppArmor, chấm điểm an toàn 0–100. App GTK3, chạy `bytwx-security`.
 
-## Kiến trúc
+## Cấu trúc
 
 ```text
 security/
-├── bytwx-security              # App chính (GUI, PyGObject GTK3)
-├── tools/
-│   └── bytwx-usb-scan          # Script quét USB khi cắm (gọi từ udev/systemd)
-└── data/
-    ├── bytwx-security.desktop  # Entry menu ứng dụng
-    ├── udev/99-bytwx-usb-scan.rules
-    └── systemd/bytwx-usb-scan@.service
+├── bytwx-security              # App chính (GUI)
+├── tools/bytwx-usb-scan        # Quét USB khi cắm (gọi từ udev/systemd)
+└── data/                       # .desktop, rule udev, service
 ```
 
-## Engine & phụ thuộc
+## Phụ thuộc
 
-| Thành phần | Gói APT | Vai trò |
-|---|---|---|
-| Engine quét | `clamav` | `clamscan` — quét theo yêu cầu; DB virus cập nhật qua `freshclam` |
-| Real-time (tùy chọn) | `clamav-daemon` | `clamd` + `clamonacc` — ON/OFF trong app, **cảnh báo tốn ~400 MB RAM** |
-| Tường lửa | `ufw` | Bật/tắt + trạng thái + chính sách mặc định |
-| Mandatory Access | `apparmor` | Trạng thái số profile (Ubuntu/Mint bật sẵn) |
-| Tinh chỉnh sysctl | `bytwx-hardening-setup` | Ghi `/etc/sysctl.d/99-bytwx-security.conf` (ẩn kernel, chống SYN flood/giả mạo nguồn, chặn redirect ICMP, ASLR, bảo vệ hardlink/symlink, Yama ptrace, hạn mức inotify cho IDE, BBR+fq cho mạng yếu) |
-| Chẩn đoán | tab **Kiểm tra** / `bytwx-security --audit` | UFW, AppArmor, mức khớp sysctl, tuổi DB ClamAV, lịch quét, real-time, SSH, cổng nghe công khai + nút **Khắc phục nhanh** (bật UFW + sysctl trong 1 lần pkexec) |
-| Điểm an toàn (0.6) | đầu tab **Kiểm tra** | Điểm 0–100 từ 5 tiêu chí × 20 điểm: UFW bật · DB ClamAV mới (≤3 ngày đủ điểm, ≤7 ngày nửa điểm) · có snapshot Timeshift ≤ 14 ngày (gọi `bytwx-restore --check-recent`) · earlyoom chạy · không có bản vá `-security` chờ. Nhãn màu: ≥80 An toàn tốt / 50–79 Cần chú ý / <50 Có rủi ro; kèm nút sửa nhanh (Bật UFW, Cập nhật DB, Bật earlyoom, Mở BytwX Restore, Mở BytwX Update) và nút **Chấm lại** chạy nền |
+| Thành phần | Gói APT |
+|---|---|
+| Quét theo yêu cầu | clamav |
+| Real-time (tùy chọn, tốn ~400 MB RAM) | clamav-daemon |
+| Tường lửa | ufw |
+| Mandatory Access | apparmor |
+| Sysctl bảo mật | bytwx-hardening-setup |
 
-Phụ thuộc GUI: `python3`, `python3-gi`, `gir1.2-gtk-3.0` (XFCE có sẵn).
+## Nguyên tắc
 
-## Nguyên tắc thiết kế (máy 2–8 GB RAM)
+1. Không chạy clamd thường trú khi khởi động — quét theo yêu cầu, tự quét USB khi cắm. DB virus cập nhật qua `clamav-freshclam.timer` mỗi ngày.
+2. Real-time là công tắc, chỉ quét `/home`, chỉ phát hiện không chặn file; cấu hình nằm trong khối `BEGIN/END` của `clamd.conf` — tắt là xóa sạch.
+3. Mọi thao tác quyền quản trị đi qua `pkexec`.
+4. App không tự cài gì — phụ thuộc do gói `.deb` đảm nhiệm.
+5. PUA detection tắt mặc định để giảm báo nhầm.
 
-1. **Mặc định KHÔNG chạy clamd thường trực** — quét theo yêu cầu + tự quét USB khi cắm (udev).
-2. Real-time là công tắc: chỉ quét **/home**, chỉ **PHÁT HIỆN không chặn file** (`OnAccessPrevention false`), bật có cảnh báo RAM. Cấu hình nằm trong khối đánh dấu BEGIN/END trong `clamd.conf` — tắt là xóa sạch, không để rác.
-3. Mọi thao tác cần quyền đi qua `pkexec` (polkit), không chạy app bằng sudo.
-4. App KHÔNG tự cài gì — cài đặt phụ thuộc là việc của gói `.deb` (BytwX-Packages) khi đóng gói.
-5. Không bật PUA detection (heuristic báo nhầm nhiều nhất của ClamAV) — giảm false positive từ gốc.
-
-## Chống quét nhầm (false positive / quét sai chỗ)
+## Chống quét nhầm
 
 | Cơ chế | Chi tiết |
 |---|---|
-| Loại trừ mặc định khi quét toàn bộ | `/proc`, `/sys`, `/dev`, `/run` (pseudo-fs — quét sẽ treo máy), `/var/lib/clamav` (DB — heuristic dễ báo nhầm), Docker/snap, `/media`, `/boot/efi`. Regex được neo `^/proc(/|$)` để không trúng nhầm `/usr/share/proc...` |
-| Giới hạn kích thước | `--max-filesize=200M`, `--max-scansize=800M` — bỏ qua ISO/phim/ổ ảo khổng lồ thay vì "Skipped" âm thầm |
-| PUA | Mặc định **tắt** (clamscan không nhận cờ `--detect-pua`) |
-| Config người dùng | `~/.config/bytwx-security/exclude-dirs.conf` + `exclude-files.conf` (regex, mẫu trong `data/config/`) |
-| clamdscan | KHÔNG hỗ trợ `--exclude-*` — loại trừ của clamd nằm trong `/etc/clamav/clamd.conf` (app ghi chú rõ khi chạy chế độ này) |
-| Lịch sử | Mỗi lần quét ghi 1 dòng vào `~/.local/share/bytwx-security/history.log` |
+| Loại trừ mặc định | `/proc`, `/sys`, `/dev`, `/run`, `/var/lib/clamav`, Docker/snap, `/media`, `/boot/efi` (regex neo đầu đường dẫn) |
+| Giới hạn kích thước | `--max-filesize=200M`, `--max-scansize=800M` |
+| PUA | Tắt mặc định |
+| Loại trừ của người dùng | `~/.config/bytwx-security/exclude-dirs.conf` và `exclude-files.conf` (regex, mẫu trong `data/config/`) |
+| clamdscan | Không hỗ trợ `--exclude-*` — loại trừ nằm trong `/etc/clamav/clamd.conf` |
+| Lịch sử | `~/.local/share/bytwx-security/history.log` |
+
+## Điểm an toàn (0–100)
+
+5 tiêu chí × 20 điểm, đầu tab Kiểm tra: UFW bật · DB ClamAV mới (≤ 3 ngày) · snapshot Timeshift ≤ 14 ngày · earlyoom chạy · không có bản vá bảo mật chờ. Kèm nút sửa nhanh và nút Chấm lại chạy nền.
 
 ## Đóng gói
 
-Gói `bytwx-security` nằm tại `BytwX-Packages/packages/bytwx-security/` (Depends và postinst xem `debian/control`, `debian/postinst`). Bản `0.6.1+bytwx2` (BytwX 0.2) thêm **Điểm an toàn hệ thống 0–100** ở tab **Kiểm tra** (5 tiêu chí + nút sửa nhanh + liên kết BytwX Restore/Update) — xem bảng trên; bản trước đã có khóa sysctl inotify/BBR, freshclam, quét USB, khắc phục nhanh. Mã nguồn ở đây được đồng bộ sang Packages bằng `scripts/sync-from-tools.sh`. Việc kiểm thử runtime (GUI, EICAR, USB, lịch quét, audit, chấm điểm) thực hiện trên máy ảo khi ISO v0.2 sẵn sàng.
-
-
+Gói `bytwx-security` ở `BytwX-Packages/packages/bytwx-security/`. Đồng bộ mã bằng `scripts/sync-from-tools.sh`. Kiểm thử runtime (GUI, EICAR, USB, audit, chấm điểm) thực hiện trên máy ảo khi build ISO.
