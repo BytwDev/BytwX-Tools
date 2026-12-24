@@ -82,4 +82,6 @@ bytwx-update --check --notify  # kiểm tra + thông báo desktop nếu có cậ
 
 - Xác minh **chéo** SHA-256: `SHA256SUMS` và `update-manifest.json` (`packages[].sha256`) phải khớp nhau cho từng `.deb`; lệch là từ chối cài ngay.
 - Sau khi cài gói BytwX thành công, ghi bản vá vào `~/.config/bytwx-update/history.json` (id, tiêu đề, ngày giờ, sản phẩm, phân loại, danh sách gói + sha256) để **BytwX Settings › BytwX Update › Lịch sử cập nhật** hiển thị.
+- Vá bảo mật: tên release đặt vào file tag bằng `shlex.quote`, tên file tải về qua `os.path.basename`,
+  và **xác minh lại SHA-256 (`sha256sum -c`) bên trong phiên pkexec** ngay trước khi `apt-get install`.
 - Giữ nguyên: tạm dừng nhắc 7 ngày, không bao giờ tự khởi động lại máy, `apt-mark hold` cho gói BytwX.
