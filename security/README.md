@@ -50,6 +50,6 @@ Phụ thuộc GUI: `python3`, `python3-gi`, `gir1.2-gtk-3.0` (XFCE có sẵn).
 
 ## Đóng gói
 
-Gói `bytwx-security` nằm tại `BytwX-Packages/packages/bytwx-security/` (Depends và postinst xem `debian/control`, `debian/postinst`). Bản `0.6+bytwx1` (BytwX 0.2) thêm **Điểm an toàn hệ thống 0–100** ở tab **Kiểm tra** (5 tiêu chí + nút sửa nhanh + liên kết BytwX Restore/Update) — xem bảng trên; bản trước đã có khóa sysctl inotify/BBR, freshclam, quét USB, khắc phục nhanh. Mã nguồn ở đây được đồng bộ sang Packages bằng `scripts/sync-from-tools.sh`. Việc kiểm thử runtime (GUI, EICAR, USB, lịch quét, audit, chấm điểm) thực hiện trên máy ảo khi ISO v0.2 sẵn sàng.
+Gói `bytwx-security` nằm tại `BytwX-Packages/packages/bytwx-security/` (Depends và postinst xem `debian/control`, `debian/postinst`). Bản `0.6.1+bytwx2` (BytwX 0.2) thêm **Điểm an toàn hệ thống 0–100** ở tab **Kiểm tra** (5 tiêu chí + nút sửa nhanh + liên kết BytwX Restore/Update) — xem bảng trên; bản trước đã có khóa sysctl inotify/BBR, freshclam, quét USB, khắc phục nhanh. Mã nguồn ở đây được đồng bộ sang Packages bằng `scripts/sync-from-tools.sh`. Việc kiểm thử runtime (GUI, EICAR, USB, lịch quét, audit, chấm điểm) thực hiện trên máy ảo khi ISO v0.2 sẵn sàng.
 
 
