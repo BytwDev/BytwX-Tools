@@ -1,3 +1,3 @@
-# The Linux Mint Welcome screen
+# The BytwX Welcome screen
 
-![Screenshot of Mint 21.1](/screencaptures/welcome_screen_mint_21_1.png?raw=true)
+![Screenshot of BytwX 0.2.1](/screencaptures/welcome_screen_mint_21_1.png?raw=true)
