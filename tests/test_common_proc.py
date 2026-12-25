@@ -48,6 +48,28 @@ def test_redact_keeps_normal_text():
     assert clog.redact("Cập nhật xong 12 gói") == "Cập nhật xong 12 gói"
 
 
+def test_redact_authorization_bearer():
+    out = clog.redact("Authorization: Bearer abc123.def456")
+    assert "abc123" not in out and "def456" not in out
+    assert "Authorization" in out and "***REDACTED***" in out
+
+
+def test_redact_quoted_password_with_spaces():
+    out = clog.redact('password="mật khẩu có khoảng trắng"')
+    assert "khoảng trắng" not in out
+
+
+def test_redact_json_style():
+    out = clog.redact('{"password": "p@ss w0rd", "user": "bytw"}')
+    assert "p@ss w0rd" not in out
+    assert '"user": "bytw"' in out  # khóa không nhạy cảm giữ nguyên
+
+
+def test_redact_cookie_header():
+    out = clog.redact("Cookie: session=xyz789; theme=dark")
+    assert "xyz789" not in out
+
+
 # ---------------- proc.run_cmd ----------------
 def test_run_cmd_echo():
     rc, out = proc.run_cmd([sys.executable, "-c", "print('bytwx-ok')"], timeout=15)
