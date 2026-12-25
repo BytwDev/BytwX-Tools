@@ -6,20 +6,29 @@ Mã nguồn các công cụ của BytwX. Chỉ chứa mã nguồn — đóng gó
 
 ```text
 BytwX-Tools/
-├── bytwx-center/     # Cài đặt BytwX — 12 mục kiểu Windows 11, trang con có breadcrumb
-├── bytwx-update/     # Cập nhật hợp nhất: gói BytwX + APT + Flatpak, mã bản vá BX01.YYYYMMDD.NN
-├── bytwx-extras/     # Tiện ích hằng ngày: chia cửa sổ, bảng tiện ích, OCR, clipboard, trợ lý .exe…
+├── bytwx-center/     # Cài đặt BytwX — 12 mục kiểu Win 11 (sidebar icon màu Win11/Fluent)
+├── bytwx-update/     # Cập nhật hợp nhất + timeout thật cho script root (kill cả nhóm)
+├── bytwx-extras/     # Tiện ích hằng ngày: snap, widgets, OCR, clipboard, trợ lý .exe…
 ├── bytwx-clean/      # Dọn rác một chạm
-├── bytwx-doctor/     # Chẩn đoán và sửa lỗi thường gặp
-├── bytwx-firstboot/  # Trợ lý thiết lập sau khi cài
+├── bytwx-doctor/     # Chẩn đoán — chỉ sửa quyền home ở mục XÁC ĐỊNH (không chown -R)
+├── bytwx-firstboot/  # Thiết lập lần đầu: kết quả TỪNG tác vụ (BYTWX-TASK marker), lỗi ⇒ không done
 ├── bytwx-info/       # Thông tin hệ thống trong terminal
-├── bytwx-restore/    # Mốc khôi phục hệ thống (Timeshift)
+├── bytwx-restore/    # Timeshift: gọi qua argv (chặn shell injection), bảo toàn exit code
 ├── bytwx-startup/    # Ứng dụng tự chạy khi đăng nhập
-├── bytwx-profile/    # Sao lưu thiết lập cá nhân
-├── bytwx-uninstaller/# Gỡ ứng dụng
-├── security/         # Bảo mật: quét ClamAV, tường lửa, AppArmor
+├── bytwx-profile/    # Backup/restore: chặn symlink cha, chống tar-bomb, xác minh SHA256 manifest
+├── bytwx-uninstaller/# Gỡ ứng dụng — báo kết quả từng bước (purge/autoremove/data/flatpak)
+├── security/         # Bảo mật: 2 chỉ số Bảo mật/Phục hồi, USB scan 3 trạng thái, Real-time verify
+├── tests/            # pytest các hàm thuần (CI chạy)
 └── mintwelcome/      # Màn hình chào mừng (thay bản Mint)
 ```
+
+## Nguyên tắc an toàn (sau audit)
+
+- Dữ liệu người dùng KHÔNG BAO GIỜ nội suy vào chuỗi shell chạy qua `pkexec` — dùng argv trực tiếp
+  (Restore, Update tạo snapshot, Profile sinh helper Python tự kiểm tra lại định dạng).
+- Mã thoát phải phản ánh đúng thực tế: không có `; true` che lỗi, thao tác lỗi KHÔNG báo thành công.
+- Trạng thái N/A (chưa cài / không kiểm tra được) không được tính là đạt trong chấm điểm.
+- Timeout thật cho tiến trình dài: reader thread + `killpg` cả nhóm tiến trình.
 
 ## Cách làm việc
 
