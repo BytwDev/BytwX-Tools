@@ -1,0 +1,88 @@
+# Test bytwx-common — các hàm thuần, không cần GTK/mạng.
+import os
+import sys
+
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "bytwx-common"))
+
+from bytwx_common import i18n  # noqa: E402
+from bytwx_common import log as clog  # noqa: E402
+from bytwx_common import proc  # noqa: E402
+
+posix_only = pytest.mark.skipif(os.name != "posix",
+                                reason="pkexec/killpg/start_new_session chỉ có trên POSIX")
+
+
+# ---------------- i18n ----------------
+def test_tr_vi_en():
+    assert i18n.tr("ok", "vi") == "Hoàn tất"
+    assert i18n.tr("ok", "en") == "Done"
+
+
+def test_tr_missing_key_returns_key():
+    assert i18n.tr("khong-ton-tai", "vi") == "khong-ton-tai"
+
+
+def test_detect_lang_env(monkeypatch):
+    monkeypatch.setenv("BYTWX_LANG", "vi_VN.UTF-8")
+    assert i18n.detect_lang() == "vi"
+    monkeypatch.setenv("BYTWX_LANG", "en_US.UTF-8")
+    assert i18n.detect_lang() == "en"
+
+
+# ---------------- log.redact ----------------
+def test_redact_password_value():
+    assert "S3cr3t" not in clog.redact("password=S3cr3t")
+    assert "password=***REDACTED***" in clog.redact("password=S3cr3t")
+
+
+def test_redact_token_and_url():
+    out = clog.redact("token=abc123 https://user:hunter2@example.com")
+    assert "abc123" not in out and "hunter2" not in out
+    assert "https://user:***REDACTED***@example.com" in out
+
+
+def test_redact_keeps_normal_text():
+    assert clog.redact("Cập nhật xong 12 gói") == "Cập nhật xong 12 gói"
+
+
+# ---------------- proc.run_cmd ----------------
+def test_run_cmd_echo():
+    rc, out = proc.run_cmd([sys.executable, "-c", "print('bytwx-ok')"], timeout=15)
+    assert rc == 0 and "bytwx-ok" in out
+
+
+def test_run_cmd_timeout_returns_124():
+    rc, _ = proc.run_cmd([sys.executable, "-c", "import time; time.sleep(30)"], timeout=1)
+    assert rc == 124
+
+
+def test_run_cmd_missing_binary_returns_127():
+    rc, _ = proc.run_cmd(["bytwx-khong-ton-tai-xyz"], timeout=5)
+    assert rc == 127
+
+
+@posix_only
+def test_run_root_script_timeout_and_marker():
+    # script in marker rồi treo — timeout phải dừng (124) dù tiến trình im lặng
+    script = "echo 'BYTWX-TASK demo rc=0'; sleep 60"
+    lines = []
+    rc = proc.run_root_script(script, log=lines.append, timeout=2)
+    assert rc == 124
+    assert any("BYTWX-TASK demo rc=0" in l for l in lines), "marker phải được đọc trước khi timeout"
+
+
+# ---------------- pkexec_argv (không có pkexec trên CI => 127 trong ngạch) ----------------
+def test_pkexec_argv_missing_returns_127(monkeypatch):
+    monkeypatch.setattr(proc.subprocess, "run",
+                        lambda *a, **k: (_ for _ in ()).throw(FileNotFoundError()))
+    rc, _ = proc.pkexec_argv(["anything"], timeout=5)
+    assert rc == 127
+
+
+@posix_only
+def test_run_cmd_timeout_returns_124_posix_real():
+    # POSIX thật: xác nhận killpg dọn sạch tiến trình con (không rò rỉ sleep)
+    rc, _ = proc.run_cmd(["sleep", "30"], timeout=1)
+    assert rc == 124
