@@ -1,5 +1,6 @@
 # Test bytwx-common — các hàm thuần, không cần GTK/mạng.
 import os
+import shutil
 import sys
 
 import pytest
@@ -64,6 +65,8 @@ def test_run_cmd_missing_binary_returns_127():
 
 
 @posix_only
+@pytest.mark.skipif(shutil.which("pkexec") is None,
+                    reason="runner không có pkexec — đã test riêng nhánh 127")
 def test_run_root_script_timeout_and_marker():
     # script in marker rồi treo — timeout phải dừng (124) dù tiến trình im lặng
     script = "echo 'BYTWX-TASK demo rc=0'; sleep 60"
@@ -71,6 +74,15 @@ def test_run_root_script_timeout_and_marker():
     rc = proc.run_root_script(script, log=lines.append, timeout=2)
     assert rc == 124
     assert any("BYTWX-TASK demo rc=0" in l for l in lines), "marker phải được đọc trước khi timeout"
+
+
+@posix_only
+def test_run_root_script_missing_pkexec_returns_127():
+    # LỖI THẬT đã gặp trên CI: FileNotFoundError phải trả 127, không được ném ra ngoài
+    if shutil.which("pkexec") is not None:
+        pytest.skip("máy có pkexec — không thể giả lập thiếu")
+    rc, _ = proc.run_root_script("echo hi", log=None, timeout=5)
+    assert rc == 127
 
 
 # ---------------- pkexec_argv (không có pkexec trên CI => 127 trong ngạch) ----------------
