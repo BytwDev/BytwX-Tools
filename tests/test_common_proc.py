@@ -81,7 +81,7 @@ def test_run_root_script_missing_pkexec_returns_127():
     # LỖI THẬT đã gặp trên CI: FileNotFoundError phải trả 127, không được ném ra ngoài
     if shutil.which("pkexec") is not None:
         pytest.skip("máy có pkexec — không thể giả lập thiếu")
-    rc, _ = proc.run_root_script("echo hi", log=None, timeout=5)
+    rc = proc.run_root_script("echo hi", log=None, timeout=5)
     assert rc == 127
 
 
