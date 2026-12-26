@@ -588,7 +588,12 @@ class _CoreMixin:
         av.pack_start(nl, False, False, 0)
         av.pack_start(sl, False, False, 0)
         acct.pack_start(av, True, True, 0)
-        acct.set_cursor_from_name("hand2")
+        # GTK3 không có Widget.set_cursor_from_name (API GTK4) — đặt tay qua Gdk.Window khi realize
+        def _hand_cursor(_w):
+            gdk_win = acct.get_window()
+            if gdk_win is not None:
+                gdk_win.set_cursor(Gdk.Cursor.new_from_name(acct.get_display(), "hand2"))
+        acct.connect("realize", _hand_cursor)
         side.pack_start(acct, False, False, 0)
         self.navbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
         for key, label, icon, color in NAV:
