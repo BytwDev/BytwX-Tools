@@ -120,3 +120,59 @@ def test_run_cmd_timeout_returns_124_posix_real():
     # POSIX thật: xác nhận killpg dọn sạch tiến trình con (không rò rỉ sleep)
     rc, _ = proc.run_cmd(["sleep", "30"], timeout=1)
     assert rc == 124
+
+
+# ---------------- task.py (Task Runner) ----------------
+from bytwx_common.task import TaskRunner  # noqa: E402
+
+
+def test_task_runner_success_and_progress():
+    runner = TaskRunner()
+    seen = []
+
+    def work(task):
+        task.progress(0.5, "nửa đường")
+        seen.append(("ran", task.args["x"]))
+        return 42
+
+    done = []
+    t = runner.start("demo.work", work, args={"x": 7},
+                     on_progress=lambda t: seen.append(("prog", t.progress_value)),
+                     on_finished=lambda t: done.append(t))
+    t._thread.join(timeout=10)
+    assert t.state == "success" and t.result == 42
+    assert ("ran", 7) in seen and ("prog", 0.5) in seen
+    assert done == [t]
+
+
+def test_task_runner_failure_sets_state():
+    runner = TaskRunner()
+    t = runner.start("demo.fail", lambda task: (_ for _ in ()).throw(RuntimeError("boom")))
+    t._thread.join(timeout=10)
+    assert t.state == "failed" and "boom" in t.error
+
+
+def test_task_runner_cancel_skips_finish():
+    runner = TaskRunner()
+    t = runner.start("demo.cancel", lambda task: task.cancel() or "bỏ")
+    t._thread.join(timeout=10)
+    assert t.state == "cancelled"
+
+
+def test_task_runner_cancel_flag_seen_by_worker():
+    import time
+    runner = TaskRunner()
+    flags = []
+
+    def work(task):
+        for _ in range(100):
+            if task.is_cancelled():
+                flags.append("cancelled-seen")
+                return None
+            time.sleep(0.01)
+        flags.append("not-seen")
+
+    t = runner.start("demo.flag", work)
+    t.cancel()
+    t._thread.join(timeout=10)
+    assert "cancelled-seen" in flags

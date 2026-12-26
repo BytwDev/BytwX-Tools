@@ -60,9 +60,38 @@ của Mint) **còn nguyên trong ISO v0.2.2** — kiểm tra trực tiếp squas
 - ⛔ Nới packages-optional/add cho "đủ danh sách" — chỉ thêm khi có nhu cầu thật
   (ISO giữ dung lượng; mọi gói thêm phải qua `CORE` hoặc optional có lý do).
 
-## 7. Việc nền còn treo (liên quan các mục trên)
+## 7. Compositor theo profile phần cứng ✅ (đã có — hoàn thiện dần)
 
-- [ ] Build ISO **v0.2.4** (bump + releases/v0.2.4.md — không tái sử dụng v0.2.3) khi Bytw cho phép.
+| Profile | bytwx-effects | Điều kiện |
+|---|---|---|
+| Lite | light (xfwm4) | VM / máy yếu — **tự phát hiện** (systemd-detect-virt) |
+| Balanced | smooth (picom 150ms) | máy thật / CPU yếu vẫn chạy (auto) |
+| Fluent | blur (picom + dual_kawase) | chọn tay; blur chỉ 4 lớp (terminal/panel/notify/Whisker) |
+
+Đã có: crash recovery (picom chết → về xfwm4), VM guard, override
+`BYTWX_EFFECTS_ALLOW_VM=1`. Còn thiếu: benchmark frame time (lên kế hoạch).
+
+## 8. Xfwl4 (Xfce 4.22 Wayland) — thử nghiệm NHÁNH RIÊNG, chưa chuyển mặc định
+
+Xfce 4.22 Pre1 (12/2026) có xfwl4 4.21.2; stable dự kiến 02/2027 (lịch dự kiến).
+Checklist trước khi chuyển mặc định: panel/tray · Fcitx5-Unikey · chụp màn hình
+(Flameshot) · khóa màn hình · NVIDIA/Intel/AMD · Qt/Electron · VirtualBox · recovery.
+Giữ X11 + xfwm4 + picom là session mặc định đến khi checklist xanh.
+
+## 9. Build đáng tin — đã có / kế hoạch
+
+| Trụ | Trạng thái |
+|---|---|
+| Provenance | ✅ build-manifest.json (commit OS/Desktop, tag Packages, SHA256 theme/icon/font + ISO gốc) |
+| SBOM | ✅ SBOM-packages.txt (dpkg-query toàn bộ rootfs) kèm Release |
+| Checksums | ✅ SHA256SUMS ISO + .deb; ký minisign khi có secret `MINISIGN_KEY` |
+| Reproducibility | ✅ sources.lock ghim nguồn (Desktop + theme/icon + Packages release) |
+| Smoke test QEMU (boot BIOS/UEFI) | 📋 kế hoạch — script chạy cục bộ trước mỗi phát hành |
+| Upgrade test (v0.2.3 → v0.2.4 qua bytwx-update) | 📋 kế hoạch — kênh update đã có manifest mọi Release |
+
+## 10. Việc nền còn treo (liên quan các mục trên)
+
+- [x] Build + phát hành ISO **v0.2.4** (kèm build-manifest + SBOM).
 - [ ] Thêm secret `MINISIGN_KEY` → Release có `SHA256SUMS.sig` (hạ tầng đã sẵn sàng).
 - [ ] Chụp bộ 26 screenshot theo `BytwX-OS/docs/UI-TEST-CHECKLIST.md` (bằng chứng runtime).
 - [ ] Quyết định taskbar Light Mode (sáng hiện tại vs tối brand) + login ẩn user.
