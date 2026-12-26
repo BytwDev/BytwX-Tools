@@ -152,11 +152,14 @@ def test_task_runner_failure_sets_state():
     assert t.state == "failed" and "boom" in t.error
 
 
-def test_task_runner_cancel_skips_finish():
+def test_task_runner_cancel_calls_finished():
     runner = TaskRunner()
-    t = runner.start("demo.cancel", lambda task: task.cancel() or "bỏ")
+    finished = []
+    t = runner.start("demo.cancel", lambda task: task.cancel() or "bỏ",
+                     on_finished=lambda task: finished.append(task.state))
     t._thread.join(timeout=10)
     assert t.state == "cancelled"
+    assert "cancelled" in finished  # on_finished LUÔN được gọi
 
 
 def test_task_runner_cancel_flag_seen_by_worker():
