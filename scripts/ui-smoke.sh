@@ -120,7 +120,11 @@ for app in "${APPS[@]}"; do
       status=FAIL
       reason="${reason:+$reason; }log có lỗi: $errline"
     fi
-    if [[ "$status" == "FAIL" ]]; then FAILS=$((FAILS + 1)); fi
+    if [[ "$status" == "FAIL" ]]; then
+      FAILS=$((FAILS + 1))
+      # Annotation hiện trực tiếp trên GitHub UI + đọc được qua API công khai
+      printf '::error title=UI smoke: %s [%s @ %s]::%s\n' "$app" "$mode" "$RES" "${reason:-không rõ}"
+    fi
 
     SUMMARY_ROWS+=("| \`$app\` | $mode | $RES | $status | ${reason:-—} |")
     log "$app [$mode @ $RES]: $status ${reason:+— $reason}"
