@@ -23,8 +23,9 @@ declare -A APP_PATH=(
 APPS=(bytwx-center bytwx-security bytwx-update bytwx-firstboot)
 declare -A MODE_THEME=([light]="Fluent-Light" [dark]="Fluent-Dark")
 MODES=(light dark)
-# Mẫu lỗi: traceback/import/CSS/Critical (quét cả stdout lẫn stderr, không phân biệt hoa-thường)
-ERR_RE='traceback|syntaxerror|modulenotfounderror|importerror|cssprovider|critical|theme parsing'
+# Mẫu lỗi: traceback/import/CSS/Critical + thông điệp crash tự viết của app
+# (center/update/firstboot bắt Exception ở main() rồi in "Không mở được …: <lỗi>")
+ERR_RE='traceback|syntaxerror|modulenotfounderror|importerror|cssprovider|critical|theme parsing|không mở được|could not open display'
 
 FAILS=0
 declare -a SUMMARY_ROWS=()
@@ -113,7 +114,9 @@ for app in "${APPS[@]}"; do
     shot "$pngfile" || log "[CẢNH BÁO] không chụp được ảnh cho $base"
 
     errline="$(first_error_line "$logfile")"
-    errline="${errline//|/\\|}"          # né vỡ bảng markdown trong summary
+    tail_ctx="$(tail -n 4 "$logfile" 2>/dev/null | cut -c1-200 | tr '\n' ' ¦ ')"
+    tail_ctx="${tail_ctx//|/\\|}"
+    errline="${errline//|/\\|}"
     status=PASS; reason=""
     if [[ "$alive" != 1 ]]; then status=FAIL; reason="app thoát ngay trong ${SHOT_WAIT}s"; fi
     if [[ -n "$errline" ]]; then
@@ -123,7 +126,9 @@ for app in "${APPS[@]}"; do
     if [[ "$status" == "FAIL" ]]; then
       FAILS=$((FAILS + 1))
       # Annotation hiện trực tiếp trên GitHub UI + đọc được qua API công khai
-      printf '::error title=UI smoke: %s [%s @ %s]::%s\n' "$app" "$mode" "$RES" "${reason:-không rõ}"
+      # (kèm 4 dòng cuối log để nhìn thấy nguyên nhân thật không cần tải artifact)
+      printf '::error title=UI smoke: %s [%s @ %s]::%s — log: %s\n' \
+        "$app" "$mode" "$RES" "${reason:-không rõ}" "${tail_ctx:-<log trống>}"
     fi
 
     SUMMARY_ROWS+=("| \`$app\` | $mode | $RES | $status | ${reason:-—} |")
