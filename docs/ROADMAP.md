@@ -89,7 +89,36 @@ Giữ X11 + xfwm4 + picom là session mặc định đến khi checklist xanh.
 | Smoke test QEMU (boot BIOS/UEFI) | 📋 kế hoạch — script chạy cục bộ trước mỗi phát hành |
 | Upgrade test (v0.2.3 → v0.2.4 qua bytwx-update) | 📋 kế hoạch — kênh update đã có manifest mọi Release |
 
-## 10. Việc nền còn treo (liên quan các mục trên)
+
+## 11. Icon Theme & Application Branding ✅ (hoàn thành)
+
+| Hạng mục | Kết quả |
+|---|---|
+| Theme nền | **Win11 / Win11-dark** giữ làm nền (độ phủ tốt, đã kiểm chứng tên icon cho app BytwX) |
+| BytwX Icon Overlay | `BytwX` (Inherits=Win11,hicolor) + `BytwX-dark` (Inherits=Win11-dark,hicolor) — đúng Freedesktop spec, không loop |
+| Icon app namespaced | **42 SVG** (21 app bytwx-* × Sáng/Tối): huy hiệu lục giác Fluent + glyph trắng, sinh tham số bằng `scripts/gen-app-icons.py` |
+| Desktop entry | 23 file chuyển `Icon=bytwx-*` — hết dùng icon hệ thống chung làm nhận diện |
+| Logo bên thứ ba | Giữ nguyên logo chính thức (firefox, thunar…), không vẽ lại |
+| Audit tool | `scripts/check-icons.py`: quét 65 desktop entry × 4 repo, kiểm tra tồn tại/inheritance/loop/namespace — **0 lỗi, 0 cảnh báo** |
+| Kiểm thử runtime | 📋 Chờ ISO mới theo `docs/UI-TEST-CHECKLIST.md` (mục C/D/E) |
+
+## 12. Lộ trình giai đoạn (theo review kiến trúc)
+
+| Giai đoạn | Nội dung | Trạng thái |
+|---|---|---|
+| **0.3 — Reliability & Core Platform** | Task Engine (✅ task.py) · FirstBoot state machine (✅ 6 bước + results dict) · Lazy loading (✅ Security sidebar) · Common Service (✅ bytwx-common) · Doctor 2.0 · quyền root/Polkit | 🔨 Doctor 2.0 + TaskRunner wiring còn lại |
+| **0.4 — System Experience** | App Center (rebrand mintinstall) · Hardware Center · Settings · Backup Center · Privacy Center · Help Center · Design Language hoàn chỉnh | 📋 |
+| **0.5 — Recovery & Update Platform** | Update transaction · Recovery USB · Rollback · Boot repair · System health check · Upgrade tests | 📋 |
+| **1.0 — Stable OS Release** | Phần cứng kiểm thử · Installer ổn định · Release signing · SBOM (✅) · Tài liệu · Support policy · Không còn lỗi nghiêm trọng | 📋 |
+
+### Doctor 2.0 — checklist khi làm (nguyên tắc: phân biệt đã phát hiện / đã sửa / chưa sửa được / không đủ quyền)
+- [ ] Kiểm tra dependency + gói lỗi cấu hình (dpkg --audit)
+- [ ] Service fail (`systemctl --failed`) — phân loại Warning/Critical
+- [ ] Dung lượng, bootloader, kernel, repo/DNS/mạng
+- [ ] App mặc định, theme, desktop config
+- [ ] **Snapshot trước khi sửa** + báo cáo đúng sự thật (không xanh chỉ vì lệnh đã chạy)
+
+## 13. Việc nền còn treo (liên quan các mục trên)
 
 - [x] Build + phát hành ISO **v0.2.4** (kèm build-manifest + SBOM).
 - [ ] Thêm secret `MINISIGN_KEY` → Release có `SHA256SUMS.sig` (hạ tầng đã sẵn sàng).
