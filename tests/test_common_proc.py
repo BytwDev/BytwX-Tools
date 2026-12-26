@@ -133,14 +133,13 @@ def test_task_runner_success_and_progress():
     def work(task):
         task.progress(0.5, "nửa đường")
         seen.append(("ran", task.args["x"]))
-        return 42
 
     done = []
     t = runner.start("demo.work", work, args={"x": 7},
                      on_progress=lambda t: seen.append(("prog", t.progress_value)),
                      on_finished=lambda t: done.append(t))
     t._thread.join(timeout=10)
-    assert t.state == "success" and t.result == 42
+    assert t.state == "success" and t.result is None
     assert ("ran", 7) in seen and ("prog", 0.5) in seen
     assert done == [t]
 
@@ -203,3 +202,17 @@ def test_firstboot_no_orphan_widgets():
         assert f"self.{w} =" in src, f"thiếu widget {w}"
     # _page_hardware đã xóa (tách vào mode/taskbar/apps/safety)
     assert "def _page_hardware" not in src
+
+
+def test_task_runner_nonzero_return_is_failed():
+    runner = TaskRunner()
+    t = runner.start("demo.rc", lambda task: 1)
+    t._thread.join(timeout=10)
+    assert t.state == "failed" and "Mã thoát 1" in (t.error or "")
+
+
+def test_task_runner_zero_return_is_success():
+    runner = TaskRunner()
+    t = runner.start("demo.ok", lambda task: 0)
+    t._thread.join(timeout=10)
+    assert t.state == "success"
