@@ -176,3 +176,27 @@ def test_task_runner_cancel_flag_seen_by_worker():
     t.cancel()
     t._thread.join(timeout=10)
     assert "cancelled-seen" in flags
+
+
+# ---------------- firstboot 6 bước (kiểm tra cấu trúc bằng đọc source) ----------------
+def test_firstboot_six_steps():
+    src = open(os.path.join(os.path.dirname(__file__), "..", "bytwx-firstboot", "bytwx-firstboot"),
+               encoding="utf-8").read()
+    for name in ("_page_language", "_page_mode", "_page_taskbar", "_page_apps",
+                 "_page_safety", "_page_finish"):
+        assert f"def {name}" in src, f"thiếu {name}"
+    assert "1/6" in src and "6/6" in src
+    assert 'results["mode"]' in src and "rb_mode_dark" in src
+    assert "BYTWX-TASK" in src
+
+
+def test_firstboot_no_orphan_widgets():
+    # Các widget chk_* đọc trong start() phải được tạo trong một trang nào đó
+    src = open(os.path.join(os.path.dirname(__file__), "..", "bytwx-firstboot", "bytwx-firstboot"),
+               encoding="utf-8").read()
+    for w in ("chk_power", "chk_nobt", "chk_drivers", "chk_ufw", "chk_clam",
+              "chk_snapshot", "chk_vi", "chk_codecs", "chk_browser", "cb_bundle",
+              "cb_layout", "cb_effects", "rb_mode_dark", "chk_picom"):
+        assert f"self.{w} =" in src, f"thiếu widget {w}"
+    # _page_hardware đã xóa (tách vào mode/taskbar/apps/safety)
+    assert "def _page_hardware" not in src
